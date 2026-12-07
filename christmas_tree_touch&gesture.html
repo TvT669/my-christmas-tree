@@ -302,6 +302,7 @@
                     Select Files
                     <input type="file" id="file-input" multiple accept="image/*">
                 </label>
+                <div class="control-btn" id="clear-btn">Clear Photos</div>
             </div>
             <!-- 【修改】添加了 Press 'S' for Stats 的提示 -->
             <div class="hint-text">Touch: Drag | Click Photo | Press 'S' for Stats</div>
@@ -429,6 +430,7 @@
             createDust();
             createSnow();
             loadPredefinedImages();
+            restoreSavedPhotos();
             setupPostProcessing();
             setupEvents();
             setupTouchAndClick(); 
@@ -783,20 +785,66 @@
             updatePhotoLayout();
         }
 
+        // --- 照片持久化 (IndexedDB)，刷新后自动恢复 ---
+        const photoDB = {
+            open() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open('tree-photos', 1);
+                    req.onupgradeneeded = () => req.result.createObjectStore('photos', { autoIncrement: true });
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            },
+            async run(mode, fn) {
+                const db = await this.open();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction('photos', mode);
+                    const req = fn(tx.objectStore('photos'));
+                    tx.oncomplete = () => resolve(req && req.result);
+                    tx.onerror = () => reject(tx.error);
+                });
+            },
+            add(blob) { return this.run('readwrite', s => s.add(blob)); },
+            getAll() { return this.run('readonly', s => s.getAll()); },
+            clear() { return this.run('readwrite', s => s.clear()); }
+        };
+
+        function addPhotoFromBlob(blob) {
+            const url = URL.createObjectURL(blob);
+            new THREE.TextureLoader().load(url, (t) => {
+                t.colorSpace = THREE.SRGBColorSpace;
+                addPhotoToScene(t);
+                URL.revokeObjectURL(url);
+            });
+        }
+
         function handleImageUpload(e) {
             const files = e.target.files;
             if(!files.length) return;
             Array.from(files).forEach(f => {
                 if (!f.type.startsWith('image/')) return;
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    new THREE.TextureLoader().load(ev.target.result, (t) => {
-                        t.colorSpace = THREE.SRGBColorSpace;
-                        addPhotoToScene(t);
-                    });
-                }
-                reader.readAsDataURL(f);
+                addPhotoFromBlob(f);
+                photoDB.add(f).catch(err => console.warn("Save photo failed:", err));
             });
+        }
+
+        async function restoreSavedPhotos() {
+            try {
+                const blobs = await photoDB.getAll();
+                blobs.forEach(addPhotoFromBlob);
+            } catch (err) {
+                console.warn("Restore photos failed:", err);
+            }
+        }
+
+        async function clearSavedPhotos() {
+            if (!confirm('Remove all uploaded photos?')) return;
+            await photoDB.clear().catch(err => console.warn("Clear photos failed:", err));
+            STATE.mode = 'TREE'; STATE.focusTarget = null;
+            particleSystem = particleSystem.filter(p => p.type !== 'PHOTO');
+            photoMeshGroup.clear();
+            // 重新加载 images/ 目录下的预置照片
+            loadPredefinedImages();
         }
 //         <!--
 //   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
@@ -908,6 +956,7 @@
             });
             document.getElementById('file-input').addEventListener('change', handleImageUpload);
             document.getElementById('folder-input').addEventListener('change', handleImageUpload);
+            document.getElementById('clear-btn').addEventListener('click', clearSavedPhotos);
             camBtn.addEventListener('click', () => { initMediaPipe(); });
             window.addEventListener('keydown', (e) => {
                 const key = e.key.toLowerCase();
