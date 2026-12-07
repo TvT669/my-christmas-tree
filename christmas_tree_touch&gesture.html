@@ -934,16 +934,39 @@
                 const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
                 const extensionRatio = avgTipDist / handSize; const pinchRatio = pinchDist / handSize;
                 debugInfo.innerText = `Gesture Detected: ${STATE.mode}`;
-                if (extensionRatio < 1.5) { STATE.mode = 'TREE'; STATE.focusTarget = null; }
-                else if (pinchRatio < 0.35) {
-                    if (STATE.mode !== 'FOCUS') {
-                        STATE.mode = 'FOCUS';
-                        const photos = particleSystem.filter(p => p.type === 'PHOTO');
-                        if (photos.length) STATE.focusTarget = photos[Math.floor(Math.random()*photos.length)].mesh;
-                    }
-                } else if (extensionRatio > 1.7) { STATE.mode = 'SCATTER'; STATE.focusTarget = null; }
+                let gesture = null;
+                if (extensionRatio < 1.5) gesture = 'TREE';
+                else if (pinchRatio < 0.35) gesture = 'FOCUS';
+                else if (extensionRatio > 1.7) gesture = 'SCATTER';
+                applyGesture(gesture);
             } else {
                 STATE.hand.detected = false;
+                applyGesture(null);
+            }
+        }
+
+        // --- 手势防抖：同一手势需连续保持若干帧才生效，切换后有冷却时间 ---
+        const GESTURE_STABLE_FRAMES = 6;
+        const GESTURE_COOLDOWN_MS = 600;
+        const gestureState = { candidate: null, frames: 0, lastSwitch: 0 };
+
+        function applyGesture(gesture) {
+            if (gesture !== gestureState.candidate) {
+                gestureState.candidate = gesture;
+                gestureState.frames = 0;
+            }
+            if (!gesture || gesture === STATE.mode) return;
+            if (++gestureState.frames < GESTURE_STABLE_FRAMES) return;
+            const now = performance.now();
+            if (now - gestureState.lastSwitch < GESTURE_COOLDOWN_MS) return;
+            gestureState.lastSwitch = now;
+
+            STATE.mode = gesture;
+            if (gesture === 'FOCUS') {
+                const photos = particleSystem.filter(p => p.type === 'PHOTO');
+                if (photos.length) STATE.focusTarget = photos[Math.floor(Math.random()*photos.length)].mesh;
+            } else {
+                STATE.focusTarget = null;
             }
         }
 
