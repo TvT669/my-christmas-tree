@@ -314,8 +314,20 @@
             font-size: 14px;
             text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
         }
+
+        /* 收到贺卡链接的人只看树，不需要上传 / 做贺卡这些按钮 */
+        body.recipient .controls-wrapper { display: none; }
+
+        /* 手机竖屏：按钮收窄放到标题区下方右侧，不再压住树顶寄语 */
+        @media (max-width: 767px) {
+            .controls-wrapper { top: auto; bottom: 100px; right: 12px; gap: 6px; }
+            .btn-group { gap: 6px; }
+            .control-btn { padding: 7px 10px; min-width: 92px; font-size: 9px; letter-spacing: 1px; }
+            .hint-text { display: none; }
+            body.memory-open .controls-wrapper { opacity: 0; pointer-events: none; }
+        }
     </style>
-    
+
     <style>
         /* 字体本地化，避免国内无法访问 Google Fonts */
         @font-face {
@@ -753,7 +765,8 @@
                         target = desiredWorldPos.applyMatrix4(invMatrix);
                     } else target = this.posScatter;
                 }
-                const lerpSpeed = (mode === 'FOCUS' && this.mesh === focusTargetMesh) ? 5.0 : 2.0; 
+                // 散开要快、有炸开的感觉；聚回树保持原来的慢速
+                const lerpSpeed = (mode === 'FOCUS' && this.mesh === focusTargetMesh) ? 5.0 : (mode === 'SCATTER' ? 3.5 : 2.0);
                 this.mesh.position.lerp(target, lerpSpeed * dt);
                 if (mode === 'SCATTER') {
                     this.mesh.rotation.x += this.spinSpeed.x * dt;
@@ -887,7 +900,7 @@
             string.position.y = frameTop + 0.45;
             group.add(cap, string);
             if (memory) group.userData.memory = memory;
-            const s = 1.5; group.scale.set(s,s,s);
+            const s = 2.0; group.scale.set(s,s,s);
             photoMeshGroup.add(group);
             particleSystem.push(new Particle(group, 'PHOTO', false));
             updatePhotoLayout();
@@ -978,6 +991,7 @@
         // 星星点亮时出现树顶的一句话；贺卡链接打开时换成链接里的祝福
         function showGreeting() {
             const isCard = Boolean(card.to || card.msg);
+            document.body.classList.toggle('recipient', isCard);
             const message = card.msg || SITE.starMessage;
             if (!isCard && !message) return;
             const box = document.getElementById('greeting');
@@ -1080,9 +1094,10 @@
             const breathe = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 2);
             starMesh.material.emissiveIntensity = 1.0 + breathe * 0.8;
             // 点亮瞬间的闪光，之后保持呼吸
-            const flash = Math.max(0, 1 - sinceLit / 1.2) * 3;
-            starHalo.scale.setScalar(3.5 + breathe * 1.0 + flash * 6);
-            starHalo.material.opacity = Math.min(1, pop) * (0.3 + breathe * 0.15) + flash * 0.3;
+            // 闪光又快又短，避免停留成一大块平的黄色光盘
+            const flash = Math.pow(Math.max(0, 1 - sinceLit / 0.7), 2);
+            starHalo.scale.setScalar(3.5 + breathe * 1.0 + flash * 9);
+            starHalo.material.opacity = Math.min(1, pop) * (0.3 + breathe * 0.15) + flash * 0.45;
         }
 
         // 光带和彩灯只在树形态显示，散开时渐隐
