@@ -450,18 +450,19 @@
             colors: {
                 bg: 0x050d1a, 
                 fog: 0x050d1a,
-                champagneGold: 0xffd966, 
-                deepGreen: 0x03180a,     
-                accentRed: 0x990000,     
+                champagneGold: 0xffd966,
+                needleDeep: 0x0a2e17,
+                needle: 0x1d5e32,
+                needleTip: 0x6fae5c,
+                frost: 0xe8f4ff,
+                trunk: 0x4a2e1a,
             },
             particles: {
-                count: 1500,     
-                dustCount: 2000, 
                 snowCount: 1000,
                 treeHeight: 24,  
                 treeRadius: 8    
             },
-            camera: { y: 3, z: 56 }
+            camera: { y: 3, z: 60 }
         };
 
         const STATE = {
@@ -511,8 +512,7 @@
             setupEnvironment(); 
             setupLights();
             createTextures();
-            createParticles(); 
-            createDust();
+            createTree();
             createSnow();
             createFireworks();
             createRibbon();
@@ -567,7 +567,7 @@
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
                 mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
                 raycaster.setFromCamera(mouse, camera);
-                const intersects = raycaster.intersectObjects(mainGroup.children, true);
+                const intersects = raycaster.intersectObjects(photoMeshGroup.children, true);
                 let clickedPhoto = null;
                 for (let hit of intersects) {
                     let obj = hit.object;
@@ -609,16 +609,17 @@
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
             scene.background = new THREE.Color(CONFIG.colors.bg);
-            scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.015);
+            scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.009);
             camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
             camera.position.set(0, CONFIG.camera.y, CONFIG.camera.z); 
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.toneMapping = THREE.ReinhardToneMapping; 
-            renderer.toneMappingExposure = 2.2; 
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
             container.appendChild(renderer.domElement);
             mainGroup = new THREE.Group();
+            mainGroup.position.y = 1; // 树下的礼物露出来，不被底部按钮挡住
             scene.add(mainGroup);
         }
 
@@ -628,18 +629,18 @@
         }
 
         function setupLights() {
-            const ambient = new THREE.AmbientLight(0xffffff, 0.6); 
+            const ambient = new THREE.AmbientLight(0xffffff, 0.35);
             scene.add(ambient);
-            const innerLight = new THREE.PointLight(0xffaa00, 2, 20);
-            innerLight.position.set(0, 5, 0);
+            const innerLight = new THREE.PointLight(0xffaa44, 10, 22);
+            innerLight.position.set(0, 0, 0);
             mainGroup.add(innerLight);
-            const spotGold = new THREE.SpotLight(0xffcc66, 1200);
-            spotGold.position.set(30, 40, 40); spotGold.angle = 0.5; spotGold.penumbra = 0.5;
+            const spotGold = new THREE.SpotLight(0xffd9a0, 3000);
+            spotGold.position.set(30, 40, 40); spotGold.angle = 0.5; spotGold.penumbra = 0.6;
             scene.add(spotGold);
-            const spotBlue = new THREE.SpotLight(0x6688ff, 800); 
+            const spotBlue = new THREE.SpotLight(0x6688ff, 1400);
             spotBlue.position.set(-30, 20, -30);
             scene.add(spotBlue);
-            const fill = new THREE.DirectionalLight(0xffeebb, 0.8);
+            const fill = new THREE.DirectionalLight(0xffeedd, 1.0);
             fill.position.set(0, 0, 50);
             scene.add(fill);
         }
@@ -647,7 +648,8 @@
         function setupPostProcessing() {
             const renderScene = new RenderPass(scene, camera);
             const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
-            bloomPass.threshold = 0.65; bloomPass.strength = 0.5; bloomPass.radius = 0.4;
+            // 阈值设在 1.0：只有彩灯、星星这类超过白色的亮度才泛光，照片和枝叶保持清晰
+            bloomPass.threshold = 1.0; bloomPass.strength = 0.7; bloomPass.radius = 0.35;
             composer = new EffectComposer(renderer);
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
@@ -714,32 +716,14 @@
             snowSystem.geometry.attributes.position.needsUpdate = true;
         }
 
+        // 照片挂饰：每张照片一个独立对象，在树形 / 散开 / 聚焦之间插值
         class Particle {
-            constructor(mesh, type, isDust = false) {
-                this.mesh = mesh; this.type = type; this.isDust = isDust;
+            constructor(mesh, type) {
+                this.mesh = mesh; this.type = type;
                 this.posTree = new THREE.Vector3(); this.posScatter = new THREE.Vector3();
-                this.baseScale = mesh.scale.x; 
-                const speedMult = (type === 'PHOTO') ? 0.3 : 2.0;
-                this.spinSpeed = new THREE.Vector3((Math.random()-0.5)*speedMult, (Math.random()-0.5)*speedMult, (Math.random()-0.5)*speedMult);
-                this.calculatePositions();
-            }
-            calculatePositions() {
-                if (this.type === 'PHOTO') {
-                    this.posTree.set(0, 0, 0); 
-                    const rScatter = 8 + Math.random()*12;
-                    const theta = Math.random() * Math.PI * 2;
-                    const phi = Math.acos(2 * Math.random() - 1);
-                    this.posScatter.set(rScatter * Math.sin(phi) * Math.cos(theta), rScatter * Math.sin(phi) * Math.sin(theta), rScatter * Math.cos(phi));
-                    return;
-                }
-                const h = CONFIG.particles.treeHeight;
-                let t = Math.pow(Math.random(), 0.8); 
-                const y = (t * h) - (h / 2);
-                let rMax = Math.max(0.5, CONFIG.particles.treeRadius * (1.0 - t));
-                const angle = t * 50 * Math.PI + Math.random() * Math.PI; 
-                const r = rMax * (0.8 + Math.random() * 0.4); 
-                this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
-                let rScatter = this.isDust ? (12 + Math.random()*20) : (8 + Math.random()*12);
+                this.baseScale = mesh.scale.x;
+                this.spinSpeed = new THREE.Vector3((Math.random()-0.5)*0.3, (Math.random()-0.5)*0.3, (Math.random()-0.5)*0.3);
+                const rScatter = 8 + Math.random()*12;
                 const theta = Math.random() * Math.PI * 2;
                 const phi = Math.acos(2 * Math.random() - 1);
                 this.posScatter.set(rScatter * Math.sin(phi) * Math.cos(theta), rScatter * Math.sin(phi) * Math.sin(theta), rScatter * Math.cos(phi));
@@ -753,31 +737,22 @@
                         target = desiredWorldPos.applyMatrix4(invMatrix);
                     } else target = this.posScatter;
                 }
-                const lerpSpeed = (mode === 'FOCUS' && this.mesh === focusTargetMesh) ? 5.0 : 2.0; 
+                const lerpSpeed = (mode === 'FOCUS' && this.mesh === focusTargetMesh) ? 5.0 : 2.0;
                 this.mesh.position.lerp(target, lerpSpeed * dt);
                 if (mode === 'SCATTER') {
                     this.mesh.rotation.x += this.spinSpeed.x * dt;
                     this.mesh.rotation.y += this.spinSpeed.y * dt;
-                    this.mesh.rotation.z += this.spinSpeed.z * dt; 
+                    this.mesh.rotation.z += this.spinSpeed.z * dt;
                 } else if (mode === 'TREE') {
-                    if (this.type === 'PHOTO') {
-                        this.mesh.lookAt(0, this.mesh.position.y, 0);
-                        this.mesh.rotateY(Math.PI);
-                        this.mesh.rotateZ(Math.sin(clock.elapsedTime * 1.2 + this.mesh.id) * 0.06); // 轻轻摇摆
-                    } else {
-                        this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, dt);
-                        this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, dt);
-                        this.mesh.rotation.y += 0.5 * dt; 
-                    }
+                    this.mesh.lookAt(0, this.mesh.position.y, 0);
+                    this.mesh.rotateY(Math.PI);
+                    this.mesh.rotateZ(Math.sin(clock.elapsedTime * 1.2 + this.mesh.id) * 0.06); // 轻轻摇摆
                 }
-                if (mode === 'FOCUS' && this.mesh === focusTargetMesh) this.mesh.lookAt(camera.position); 
+                if (mode === 'FOCUS' && this.mesh === focusTargetMesh) this.mesh.lookAt(camera.position);
                 let s = this.baseScale;
-                if (this.isDust) {
-                    s = this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
-                    if (mode === 'TREE') s = 0; 
-                } else if (mode === 'SCATTER' && this.type === 'PHOTO') s = this.baseScale * 2.0; 
+                if (mode === 'SCATTER') s = this.baseScale * 2.0;
                 else if (mode === 'FOCUS') {
-                    if (this.mesh === focusTargetMesh) s = 4.5; else s = this.baseScale * 0.8; 
+                    if (this.mesh === focusTargetMesh) s = 4.5; else s = this.baseScale * 0.8;
                 }
                 this.mesh.scale.lerp(new THREE.Vector3(s,s,s), 4*dt);
             }
@@ -791,9 +766,10 @@
             const bottomY = -h/2; const stepY = h / count; const loops = 3;
             photos.forEach((p, i) => {
                 const y = bottomY + stepY * i + stepY/2;
-                const normalizedH = (y + h/2) / CONFIG.particles.treeHeight; 
-                const r = Math.max(1.0, CONFIG.particles.treeRadius * (1.0 - normalizedH)) + 3.0; 
-                const angle = normalizedH * Math.PI * 2 * loops + (Math.PI/4); 
+                const normalizedH = (y + h/2) / CONFIG.particles.treeHeight;
+                // 挂在枝梢外侧一点，不被针叶挡住
+                const r = Math.max(1.5, treeSurfaceRadius(y)) + 1.6;
+                const angle = normalizedH * Math.PI * 2 * loops + (Math.PI/4);
                 p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
             });
         }
@@ -803,29 +779,291 @@
 //   - @Date: 2025-12-08
 //   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
-        function createParticles() {
-            const sphereGeo = new THREE.SphereGeometry(0.5, 32, 32); 
-            const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55); 
-            const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.3, 0), new THREE.Vector3(0.1, 0.5, 0), new THREE.Vector3(0.3, 0.4, 0)]);
-            const candyGeo = new THREE.TubeGeometry(curve, 16, 0.08, 8, false);
-            const goldMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 1.0, roughness: 0.1, envMapIntensity: 2.0, emissive: 0x443300, emissiveIntensity: 0.3 });
-            const greenMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.deepGreen, metalness: 0.2, roughness: 0.8, emissive: 0x002200, emissiveIntensity: 0.2 });
-            const redMat = new THREE.MeshPhysicalMaterial({ color: CONFIG.colors.accentRed, metalness: 0.3, roughness: 0.2, clearcoat: 1.0, emissive: 0x330000 });
-            const candyMat = new THREE.MeshStandardMaterial({ map: caneTexture, roughness: 0.4 });
-            for (let i = 0; i < CONFIG.particles.count; i++) {
-                const rand = Math.random();
-                let mesh, type;
-                if (rand < 0.40) { mesh = new THREE.Mesh(boxGeo, greenMat); type = 'BOX'; }
-                else if (rand < 0.70) { mesh = new THREE.Mesh(boxGeo, goldMat); type = 'GOLD_BOX'; }
-                else if (rand < 0.92) { mesh = new THREE.Mesh(sphereGeo, goldMat); type = 'GOLD_SPHERE'; }
-                else if (rand < 0.97) { mesh = new THREE.Mesh(sphereGeo, redMat); type = 'RED'; }
-                else { mesh = new THREE.Mesh(candyGeo, candyMat); type = 'CANE'; }
-                const s = 0.4 + Math.random() * 0.5;
-                mesh.scale.set(s,s,s); mesh.rotation.set(Math.random()*6, Math.random()*6, Math.random()*6);
-                mainGroup.add(mesh);
-                particleSystem.push(new Particle(mesh, type, false));
+// -->
+        // --- 树形：若干层下垂的枝叶裙摆，自下而上逐层收窄 ---
+        const TREE = { tiers: 9, foliageCount: 26000, trunkCount: 900, baubleCount: 120, caneCount: 24, giftCount: 11, floorY: -14.2 };
+        const tiers = [];
+
+        function buildTiers() {
+            const h = CONFIG.particles.treeHeight, R = CONFIG.particles.treeRadius, n = TREE.tiers;
+            for (let k = 0; k < n; k++) {
+                const tBottom = (k / n) * 0.9;
+                const tTop = Math.min(1, tBottom + 1.9 / n);
+                tiers.push({
+                    yTop: tTop * h - h / 2,
+                    height: (tTop - tBottom) * h,
+                    radius: R * Math.pow(1 - tBottom, 1.05) + 0.4,
+                    branches: 7 + (n - k) * 2,
+                    twist: Math.random() * Math.PI * 2,
+                    weight: 0
+                });
             }
+            // 按每层表面积分配粒子
+            let total = 0;
+            tiers.forEach(t => { total += t.radius * Math.hypot(t.radius, t.height); t.weight = total; });
+            tiers.forEach(t => t.weight /= total);
+        }
+
+        function pickTier() {
+            const r = Math.random();
+            return tiers.find(t => r <= t.weight) || tiers[tiers.length - 1];
+        }
+
+        // 某个高度上枝叶最外沿的半径（层层叠叠呈锯齿状），彩灯和照片都沿着它摆放
+        function treeSurfaceRadius(y) {
+            let r = 0;
+            tiers.forEach(tier => {
+                const u = (tier.yTop - y) / tier.height;
+                if (u >= 0 && u <= 1) r = Math.max(r, tier.radius * u);
+            });
+            return r;
+        }
+
+        // 枝梢下垂量：越靠外垂得越多
+        const droop = (u) => u * u * 1.4;
+
+        function randomScatterPoint(target, minR, spread) {
+            const r = minR + Math.pow(Math.random(), 0.7) * spread;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            return target.set(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi));
+        }
+
+        // 散开程度：0 = 树形，1 = 星云。每个粒子按自己的 delay 错开出发，聚合时自下而上成形
+        const morph = { value: 1 };
+        function morphAt(delay) {
+            const a = delay * 0.5;
+            return THREE.MathUtils.smoothstep(morph.value, a, a + 0.5);
+        }
+        function heightDelay(y) {
+            const h = CONFIG.particles.treeHeight;
+            return THREE.MathUtils.clamp(1 - (y + h / 2) / h, 0, 1) * 0.6 + Math.random() * 0.4;
+        }
+
+        // --- 针叶：几万个点由 GPU 着色器插值，散开时化成金色星光 ---
+        const FOLIAGE_VERTEX = `
+            uniform float uMorph;
+            uniform float uTime;
+            uniform float uScale;
+            attribute vec3 aScatter;
+            attribute float aSize;
+            attribute float aDelay;
+            varying vec3 vColor;
+            varying float vGlow;
+            #include <fog_pars_vertex>
+            void main() {
+                float m = smoothstep(aDelay * 0.5, aDelay * 0.5 + 0.5, uMorph);
+                vec3 drift = vec3(sin(uTime * 0.5 + aDelay * 40.0), cos(uTime * 0.4 + aDelay * 31.0), sin(uTime * 0.3 + aDelay * 23.0));
+                vec3 p = mix(position, aScatter + drift * 0.8, m);
+                // 树形时枝梢随风轻摆，越靠外摆得越多
+                float reach = length(position.xz);
+                p.xz += (1.0 - m) * vec2(sin(uTime * 1.3 + position.y * 0.7), cos(uTime * 1.1 + position.y * 0.5)) * 0.025 * reach;
+                // 近似法线做一点明暗，让树有体积感；光源固定在世界空间，树转动时明暗不跟着转
+                vec3 n = normalize(vec3(position.x, reach * 0.6 + 0.2, position.z));
+                vec3 wn = normalize(mat3(modelMatrix) * n);
+                float light = 0.45 + 0.8 * max(dot(wn, normalize(vec3(0.4, 0.6, 0.7))), 0.0);
+                vColor = mix(color * light, vec3(1.0, 0.78, 0.42) * 0.9, m * 0.75);
+                vGlow = m;
+                vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+                gl_Position = projectionMatrix * mvPosition;
+                gl_PointSize = aSize * mix(1.0, 0.55, m) * uScale / -mvPosition.z;
+                #include <fog_vertex>
+            }`;
+        const FOLIAGE_FRAGMENT = `
+            varying vec3 vColor;
+            varying float vGlow;
+            #include <fog_pars_fragment>
+            void main() {
+                float d = length(gl_PointCoord - 0.5);
+                if (d > mix(0.5, 0.36, vGlow)) discard;
+                gl_FragColor = vec4(vColor * (1.0 - d * mix(0.9, 1.6, vGlow)), 1.0);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+                #include <fog_fragment>
+            }`;
+        let foliage;
+
+        function createFoliage() {
+            const h = CONFIG.particles.treeHeight, c = CONFIG.colors;
+            const n = TREE.foliageCount + TREE.trunkCount;
+            const position = new Float32Array(n * 3), scatter = new Float32Array(n * 3), color = new Float32Array(n * 3);
+            const size = new Float32Array(n), delay = new Float32Array(n);
+            const deep = new THREE.Color(c.needleDeep), needle = new THREE.Color(c.needle), tip = new THREE.Color(c.needleTip);
+            const frost = new THREE.Color(c.frost), bark = new THREE.Color(c.trunk);
+            const col = new THREE.Color(), p = new THREE.Vector3();
+            for (let i = 0; i < n; i++) {
+                if (i < TREE.foliageCount) {
+                    const tier = pickTier();
+                    const u = Math.sqrt(Math.random());
+                    const depth = Math.pow(Math.random(), 2.2); // 0 = 枝梢表面，1 = 树心
+                    // 大部分针叶聚在一根根枝条上，少量随机填补空隙
+                    let angle = tier.twist + Math.random() * Math.PI * 2;
+                    if (Math.random() < 0.7) {
+                        const slot = (Math.PI * 2) / tier.branches;
+                        angle = tier.twist + Math.floor(Math.random() * tier.branches) * slot + (Math.random() - 0.5) * slot * 0.6;
+                    }
+                    const r = tier.radius * u * (1 - depth * 0.75);
+                    const y = tier.yTop - u * tier.height - droop(u) * (1 - depth) + (Math.random() - 0.5) * 0.35;
+                    p.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                    col.copy(deep).lerp(needle, 1 - depth);
+                    if (depth < 0.15 && u > 0.5 && Math.random() < 0.35) col.lerp(tip, Math.random() * 0.8);
+                    if (depth < 0.1 && Math.random() < 0.035) col.copy(frost); // 枝梢上零星的雪
+                    col.multiplyScalar((0.75 + 0.25 * (y + h / 2) / h) * (0.85 + Math.random() * 0.3));
+                    size[i] = (0.32 + Math.random() * 0.3) * (1 - depth * 0.3);
+                } else {
+                    // 树干：从地面伸进最下层枝叶里
+                    const t = Math.random();
+                    const angle = Math.random() * Math.PI * 2;
+                    const r = (0.95 - t * 0.35) * Math.sqrt(Math.random());
+                    p.set(Math.cos(angle) * r, TREE.floorY + t * 5, Math.sin(angle) * r);
+                    col.copy(bark).multiplyScalar(0.6 + Math.random() * 0.6);
+                    size[i] = 0.4 + Math.random() * 0.2;
+                }
+                position.set([p.x, p.y, p.z], i * 3);
+                color.set([col.r, col.g, col.b], i * 3);
+                delay[i] = heightDelay(p.y);
+                randomScatterPoint(p, 9, 22);
+                scatter.set([p.x, p.y, p.z], i * 3);
+            }
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+            geometry.setAttribute('aScatter', new THREE.BufferAttribute(scatter, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
+            geometry.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+            geometry.setAttribute('aDelay', new THREE.BufferAttribute(delay, 1));
+            const material = new THREE.ShaderMaterial({
+                uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+                    uMorph: { value: morph.value }, uTime: { value: 0 }, uScale: { value: 1 }
+                }]),
+                vertexShader: FOLIAGE_VERTEX, fragmentShader: FOLIAGE_FRAGMENT,
+                vertexColors: true, fog: true
+            });
+            foliage = new THREE.Points(geometry, material);
+            foliage.frustumCulled = false;
+            updateFoliageScale();
+            mainGroup.add(foliage);
+        }
+
+        function updateFoliageScale() {
+            if (foliage) foliage.material.uniforms.uScale.value = window.innerHeight * renderer.getPixelRatio() / 2;
+        }
+
+        // --- 挂饰、糖果棍、礼物：InstancedMesh，每种一次绘制 ---
+        // 一组 items 可以被多个 mesh 共用（礼物盒和它的丝带）
+        const ornamentGroups = [];
+        const treeOnlyMaterials = []; // 只在树形态显示的东西，散开时渐隐
+        const _mat4 = new THREE.Matrix4(), _quat = new THREE.Quaternion(), _euler = new THREE.Euler();
+        const _pos = new THREE.Vector3(), _scale = new THREE.Vector3();
+
+        function makeItem(tree, scale, rotation, colorHex) {
+            return {
+                tree, scale, rotation, color: colorHex !== undefined ? new THREE.Color(colorHex) : null,
+                scatter: randomScatterPoint(new THREE.Vector3(), 8, 14),
+                delay: heightDelay(tree.y),
+                spin: new THREE.Vector3((Math.random()-0.5)*2, (Math.random()-0.5)*2, (Math.random()-0.5)*2),
+                spinAngle: new THREE.Vector3()
+            };
+        }
+
+        function addOrnamentGroup(items, parts) {
+            const meshes = parts.map(([geometry, material, tinted]) => {
+                const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+                if (tinted) items.forEach((it, i) => mesh.setColorAt(i, it.color));
+                mesh.frustumCulled = false;
+                mainGroup.add(mesh);
+                return mesh;
+            });
+            ornamentGroups.push({ items, meshes });
+        }
+
+        // 枝梢上的一个挂点
+        function branchTipPoint() {
+            const tier = pickTier();
+            const u = 0.7 + Math.random() * 0.3;
+            const slot = (Math.PI * 2) / tier.branches;
+            const angle = tier.twist + Math.floor(Math.random() * tier.branches) * slot + (Math.random() - 0.5) * slot * 0.3;
+            const r = tier.radius * u + 0.1;
+            return { angle, point: new THREE.Vector3(Math.cos(angle) * r, tier.yTop - u * tier.height - droop(u) - 0.35, Math.sin(angle) * r) };
+        }
+
+        function createOrnaments() {
+            const pick = (list) => list[Math.floor(Math.random() * list.length)];
+            // 彩球：红、金为主，点缀香槟银
+            const baubleColors = [0xb3001b, 0xb3001b, 0x8a0f2e, 0xd4a537, 0xd4a537, 0xe6c779, 0xdfe3ea];
+            const baubles = [];
+            for (let i = 0; i < TREE.baubleCount; i++) {
+                const { point } = branchTipPoint();
+                baubles.push(makeItem(point, 0.3 + Math.random() * 0.22, new THREE.Euler(), pick(baubleColors)));
+            }
+            const baubleMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.3 });
+            addOrnamentGroup(baubles, [[new THREE.SphereGeometry(1, 24, 16), baubleMat, true]]);
+
+            const canes = [];
+            for (let i = 0; i < TREE.caneCount; i++) {
+                const { angle, point } = branchTipPoint();
+                canes.push(makeItem(point, 1.4, new THREE.Euler(0, -angle, (Math.random() - 0.5) * 0.4)));
+            }
+            const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.3, 0), new THREE.Vector3(0.1, 0.5, 0), new THREE.Vector3(0.3, 0.4, 0)]);
+            const caneMat = new THREE.MeshStandardMaterial({ map: caneTexture, roughness: 0.35 });
+            addOrnamentGroup(canes, [[new THREE.TubeGeometry(curve, 16, 0.08, 8, false), caneMat, false]]);
+
+            // 树下的礼物盒，配金色十字丝带
+            const giftColors = [0x9e1b22, 0x1f5a36, 0xc9a043, 0xe9e4da, 0x274c7a, 0x6b1f3a];
+            const gifts = [];
+            for (let i = 0; i < TREE.giftCount; i++) {
+                const angle = (i / TREE.giftCount) * Math.PI * 2 + Math.random() * 0.4;
+                const r = 3.2 + Math.random() * 4.5;
+                const s = 1.1 + Math.random() * 1.3;
+                const tree = new THREE.Vector3(Math.cos(angle) * r, TREE.floorY + s / 2, Math.sin(angle) * r);
+                const item = makeItem(tree, s, new THREE.Euler(0, Math.random() * Math.PI, 0), giftColors[i % giftColors.length]);
+                item.stretch = new THREE.Vector3(1 + Math.random() * 0.4, 1, 1 + Math.random() * 0.3);
+                gifts.push(item);
+            }
+            const giftMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05 });
+            const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xe8c26a, metalness: 0.8, roughness: 0.3 });
+            addOrnamentGroup(gifts, [
+                [new THREE.BoxGeometry(1, 1, 1), giftMat, true],
+                [new THREE.BoxGeometry(1.02, 1.02, 0.16), ribbonMat, false],
+                [new THREE.BoxGeometry(0.16, 1.02, 1.02), ribbonMat, false]
+            ]);
+        }
+
+        function updateOrnaments(dt) {
+            const time = clock.elapsedTime;
+            ornamentGroups.forEach(({ items, meshes }) => {
+                items.forEach((it, i) => {
+                    const m = morphAt(it.delay);
+                    // 散开时自转，回到树上时慢慢摆正
+                    it.spinAngle.addScaledVector(it.spin, dt * m).multiplyScalar(1 - (1 - m) * Math.min(1, 2 * dt));
+                    _pos.lerpVectors(it.tree, it.scatter, m);
+                    _pos.y += m * Math.sin(time * 0.6 + it.delay * 30) * 0.6;
+                    _euler.set(it.rotation.x + it.spinAngle.x, it.rotation.y + it.spinAngle.y, it.rotation.z + it.spinAngle.z);
+                    _quat.setFromEuler(_euler);
+                    _scale.setScalar(it.scale * (1 - m * 0.35));
+                    if (it.stretch) _scale.multiply(it.stretch);
+                    _mat4.compose(_pos, _quat, _scale);
+                    meshes.forEach(mesh => mesh.setMatrixAt(i, _mat4));
+                });
+                meshes.forEach(mesh => mesh.instanceMatrix.needsUpdate = true);
+            });
+        }
+
+        function createTree() {
+            buildTiers();
+            createFoliage();
+            createOrnaments();
+
+            // 树下一圈暖光，像灯光洒在地上
+            const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({
+                map: createGlowTexture(), color: 0xffb35c, transparent: true, opacity: 0,
+                blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            floorGlow.rotation.x = -Math.PI / 2;
+            floorGlow.position.y = TREE.floorY;
+            floorGlow.material.userData.maxOpacity = 0.35;
+            mainGroup.add(floorGlow);
+            treeOnlyMaterials.push(floorGlow.material);
+
             const starShape = new THREE.Shape();
             const points = 5;
             for (let i = 0; i < points * 2; i++) {
@@ -836,7 +1074,7 @@
             }
             starShape.closePath();
             const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.4, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2 });
-            starGeo.center(); 
+            starGeo.center();
             const starMat = new THREE.MeshStandardMaterial({ color: 0xffdd88, emissive: 0xffaa00, emissiveIntensity: 1.0, metalness: 1.0, roughness: 0 });
             const star = new THREE.Mesh(starGeo, starMat);
             star.position.set(0, CONFIG.particles.treeHeight/2 + 1.2, 0);
@@ -852,20 +1090,20 @@
             mainGroup.add(photoMeshGroup);
         }
 
-        function createDust() {
-            const geo = new THREE.TetrahedronGeometry(0.08, 0);
-            const mat = new THREE.MeshBasicMaterial({ color: 0xffeebb, transparent: true, opacity: 0.8 });
-            for(let i=0; i<CONFIG.particles.dustCount; i++) {
-                 const mesh = new THREE.Mesh(geo, mat);
-                 mesh.scale.setScalar(0.5 + Math.random());
-                 mainGroup.add(mesh);
-                 particleSystem.push(new Particle(mesh, 'DUST', true));
-            }
+        function updateTree(dt) {
+            // 聚合成树慢一点更有仪式感，散开快一点更干脆
+            const target = STATE.mode === 'TREE' ? 0 : 1;
+            const step = dt * (target ? 0.8 : 0.4);
+            morph.value += THREE.MathUtils.clamp(target - morph.value, -step, step);
+            foliage.material.uniforms.uMorph.value = morph.value;
+            foliage.material.uniforms.uTime.value = clock.elapsedTime;
+            updateOrnaments(dt);
+            treeOnlyMaterials.forEach(mat => fadeForTreeMode(mat, mat.userData.maxOpacity, dt));
         }
 
         function addPhotoToScene(texture, memory) {
             const frameGeo = new THREE.BoxGeometry(1.4, 1.4, 0.05);
-            const frameMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 1.0, roughness: 0.1 });
+            const frameMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 0.9, roughness: 0.4, envMapIntensity: 0.25 });
             const frame = new THREE.Mesh(frameGeo, frameMat);
             let width = 1.2; let height = 1.2;
             if (texture.image) {
@@ -889,7 +1127,7 @@
             if (memory) group.userData.memory = memory;
             const s = 1.5; group.scale.set(s,s,s);
             photoMeshGroup.add(group);
-            particleSystem.push(new Particle(group, 'PHOTO', false));
+            particleSystem.push(new Particle(group, 'PHOTO'));
             updatePhotoLayout();
         }
 
@@ -1092,7 +1330,7 @@
         }
 
         // --- 螺旋光带：两条金色光带绕树螺旋上升 ---
-        const RIBBON = { count: 2600, turns: 4.5, speed: 0.04 };
+        const RIBBON = { count: 1600, turns: 4.5, speed: 0.04 };
         const ribbonState = { u: null, jitter: null };
 
         function createRibbon() {
@@ -1112,7 +1350,7 @@
             }
             geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
             const material = new THREE.PointsMaterial({
-                size: 0.6, map: createGlowTexture(), vertexColors: true, opacity: 0,
+                size: 0.32, map: createGlowTexture(), vertexColors: true, opacity: 0,
                 transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
             });
             ribbonSystem = new THREE.Points(geometry, material);
@@ -1122,7 +1360,7 @@
 
         function updateRibbon(dt) {
             if (!ribbonSystem) return;
-            fadeForTreeMode(ribbonSystem.material, 0.9, dt);
+            fadeForTreeMode(ribbonSystem.material, 0.55, dt);
             if (ribbonSystem.material.opacity < 0.01) return;
             const pos = ribbonSystem.geometry.attributes.position.array;
             const { u, jitter } = ribbonState;
@@ -1140,8 +1378,8 @@
             ribbonSystem.geometry.attributes.position.needsUpdate = true;
         }
 
-        // --- 闪烁彩灯：树表面此起彼伏的暖光小灯 ---
-        const TWINKLE = { count: 450 };
+        // --- 彩灯串：三串小灯沿枝梢螺旋缠绕，另有少量藏在枝叶深处透出暖光 ---
+        const TWINKLE = { count: 520, strands: 3, turns: 6 };
         const twinkleState = { baseColors: null, phases: null, speeds: null };
 
         function createTwinkleLights() {
@@ -1150,23 +1388,35 @@
             twinkleState.baseColors = new Float32Array(n * 3);
             twinkleState.phases = new Float32Array(n);
             twinkleState.speeds = new Float32Array(n);
-            const palette = [new THREE.Color(0xfff1c9), new THREE.Color(0xffc861), new THREE.Color(0xff6b6b)];
+            const palette = [new THREE.Color(0xffe2a8), new THREE.Color(0xffb347), new THREE.Color(0xff5a5a), new THREE.Color(0xbfe3ff)];
             const h = CONFIG.particles.treeHeight;
+            const perStrand = Math.floor(n * 0.8 / TWINKLE.strands);
             for (let i = 0; i < n; i++) {
-                const t = Math.pow(Math.random(), 0.8);
-                const r = Math.max(0.5, CONFIG.particles.treeRadius * (1 - t)) * (1.0 + Math.random() * 0.15);
-                const angle = Math.random() * Math.PI * 2;
-                positions.set([Math.cos(angle) * r, t * h - h / 2, Math.sin(angle) * r], i * 3);
-                const c = palette[Math.random() < 0.85 ? (Math.random() < 0.6 ? 0 : 1) : 2];
+                let t, angle, inset;
+                if (i < perStrand * TWINKLE.strands) {
+                    const strand = i % TWINKLE.strands;
+                    t = 0.02 + (Math.floor(i / TWINKLE.strands) / perStrand) * 0.94;
+                    angle = t * TWINKLE.turns * Math.PI * 2 + strand * (Math.PI * 2 / TWINKLE.strands);
+                    inset = 0.97;
+                } else {
+                    t = Math.random() * 0.95;
+                    angle = Math.random() * Math.PI * 2;
+                    inset = 0.5 + Math.random() * 0.3;
+                }
+                const y = t * h - h / 2;
+                const r = treeSurfaceRadius(y) * inset + 0.1;
+                positions.set([Math.cos(angle) * r, y - 0.2, Math.sin(angle) * r], i * 3);
+                const roll = Math.random();
+                const c = palette[roll < 0.7 ? 0 : roll < 0.85 ? 1 : roll < 0.93 ? 2 : 3];
                 twinkleState.baseColors.set([c.r, c.g, c.b], i * 3);
                 twinkleState.phases[i] = Math.random() * Math.PI * 2;
-                twinkleState.speeds[i] = 1.5 + Math.random() * 2.5;
+                twinkleState.speeds[i] = 0.8 + Math.random() * 1.6;
             }
             const geometry = new THREE.BufferGeometry();
             geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
             geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
             const material = new THREE.PointsMaterial({
-                size: 1.4, map: createGlowTexture(), vertexColors: true, opacity: 0,
+                size: 1.0, map: createGlowTexture(), vertexColors: true, opacity: 0,
                 transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
             });
             twinkleSystem = new THREE.Points(geometry, material);
@@ -1181,7 +1431,7 @@
             const { baseColors, phases, speeds } = twinkleState;
             const time = clock.elapsedTime;
             for (let i = 0; i < TWINKLE.count; i++) {
-                const b = 0.2 + 1.3 * Math.pow(Math.max(0, Math.sin(time * speeds[i] + phases[i])), 3);
+                const b = 0.9 + 1.2 * Math.pow(Math.max(0, Math.sin(time * speeds[i] + phases[i])), 4);
                 const k = i * 3;
                 col[k] = baseColors[k] * b;
                 col[k + 1] = baseColors[k + 1] * b;
@@ -1399,6 +1649,7 @@
                 camera.updateProjectionMatrix();
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 composer.setSize(window.innerWidth, window.innerHeight);
+                updateFoliageScale();
             });
             document.getElementById('file-input').addEventListener('change', handleImageUpload);
             document.getElementById('folder-input').addEventListener('change', handleImageUpload);
@@ -1451,6 +1702,7 @@
             mainGroup.rotation.y = STATE.rotation.y;
             mainGroup.rotation.x = STATE.rotation.x;
             particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
+            updateTree(dt);
             updateSnow();
             updateFireworks(dt);
             updateIntro();
