@@ -208,140 +208,100 @@
             #nav-next { right: 8px; }
         }
 
-        /* ---------- 开场贺卡：信封 → 抽出贺卡 → 翻开 → 飞向树顶 ---------- */
+        /* 信袋、折盖、缎带与信纸分别运动，照片和文字共用一张纸。 */
         #invite {
-            position: fixed; inset: 0; z-index: 90;
-            display: flex; align-items: center; justify-content: center;
-            background: radial-gradient(circle at 50% 45%, rgba(18, 38, 74, 0.45), rgba(3, 8, 20, 0.85));
-            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-            transition: opacity 1.2s ease;
-            --w: min(340px, 80vw); --h: calc(var(--w) * 0.66);
-            --red: #8e1b2c; --gold: #f3d98b; --green: #12402a;
+            --ink: #702747;
+            position: fixed; inset: 0; z-index: 90; display: grid; overflow: auto;
+            padding: 22px max(18px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom));
+            box-sizing: border-box; touch-action: pan-y; color: var(--ink);
+            background: radial-gradient(ellipse at 45% 39%, #c197b26b, transparent 61%),
+                        linear-gradient(150deg, #524969c9, #34304eab 48%, #181d38ac);
+            transition: opacity 1.1s ease-in-out;
         }
         #invite.s-leave { opacity: 0; pointer-events: none; }
-        /* 打开贺卡前，标题和按钮先藏起来，只留信封 */
-        #ui-layer { transition: opacity 1.2s ease; }
+        #ui-layer { transition: opacity .8s ease; }
         body.pre-story #ui-layer { opacity: 0; pointer-events: none; }
         body.pre-story #ui-layer * { pointer-events: none !important; }
-        .invite-stage {
-            position: relative; width: var(--w); height: var(--h);
-            perspective: 1400px; cursor: pointer;
-            animation: invite-float 3.2s ease-in-out infinite;
+        .invite-stage { width: min(100%, 630px); margin: auto; text-align: center; }
+        .mail-scene {
+            position: relative; display: grid; place-items: center; isolation: isolate;
+            min-height: min(69svh,490px); perspective: 1200px;
         }
-        #invite.s-open .invite-stage { animation: none; cursor: default; }
-        @keyframes invite-float { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-8px) rotate(1deg); } }
-
-        /* 信封 */
-        .env-back, .env-front, .env-flap {
-            position: absolute; inset: 0; border-radius: 10px;
-            transition: transform 0.9s cubic-bezier(.55, 0, .7, .3), opacity 0.9s ease;
+        .env-layer {
+            grid-area: 1 / 1; position: absolute; width: min(81%, 465px, 82svh); aspect-ratio: 800 / 540;
+            transform: rotate(-8deg); pointer-events: none;
         }
-        .env-back {
-            z-index: 1;
-            background:
-                radial-gradient(rgba(243, 217, 139, 0.18) 1px, transparent 1.6px) 0 0 / 14px 14px,
-                linear-gradient(160deg, #6e1222, #4f0c18);
-            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+        .env-layer svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        .env-back { z-index: 1; filter: drop-shadow(2px 9px 0 #8b527735); }
+        .env-pocket { z-index: 4; }
+        .env-lid { z-index: 5; perspective: 1000px; }
+        .hinge { width: 100%; height: 100%; transform-origin: 50% 0; transform-style: preserve-3d; }
+        .env-bow { z-index: 6; filter: drop-shadow(0 3px 1px #8d466b55); }
+        .bow-loop { transform-box: fill-box; }
+        .loop-l { transform-origin: right center; }
+        .loop-r { transform-origin: left center; }
+        .invite-open {
+            z-index: 8; background: transparent; border: 0; cursor: pointer; pointer-events: auto;
         }
-        .env-front {
-            z-index: 3;
-            background: linear-gradient(170deg, #a82638, #7d1626);
-            clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+        .invite-tip, .invite-go {
+            padding: 10px 16px; border: 0; font: inherit; font-size: 15px;
+            letter-spacing: .1em; background: transparent; color: #fff2dd; cursor: pointer;
         }
-        .env-flap {
-            z-index: 4; transform-origin: top center;
-            background: linear-gradient(180deg, #bb2f43, #8e1b2c);
-            clip-path: polygon(0 0, 100% 0, 50% 60%);
-            transition: transform 0.7s ease, z-index 0s 0.35s, opacity 0.9s ease;
+        .invite-open:focus-visible, .invite-go:focus-visible { outline: 2px solid #a44564; outline-offset: 5px; }
+        .invite-controls { display: grid; place-items: center; }
+        .invite-controls button { grid-area: 1/1; }
+        .invite-go, .s-open .invite-tip, .s-open .invite-open { visibility: hidden; }
+        .s-ready .env-layer { display: none; }
+        .s-ready .invite-go { visibility: visible; }
+        .letter-note {
+            grid-area: 1/1; z-index: 3; box-sizing: border-box; width: 96%; position: relative;
+            display: grid; grid-template-columns: 35% minmax(0,1fr); gap: 6%; align-items: center;
+            padding: clamp(24px,5vw,45px) clamp(21px,4vw,35px); min-height: 240px; text-align: left;
+            color: #693048; visibility: hidden; isolation: isolate;
+            filter: drop-shadow(2px 6px 0 #39203e44);
         }
-        .env-seal {
-            position: absolute; left: 50%; top: 60%; z-index: 5;
-            width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
-            background: radial-gradient(circle at 35% 30%, #fbe7a6, #d9a93f 55%, #a7761f);
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
-            display: flex; align-items: center; justify-content: center;
-            color: var(--red); font-size: 26px;
-            transition: transform 0.45s ease, opacity 0.45s ease;
-            animation: seal-glow 2.4s ease-in-out infinite;
+        .note-stock { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+        .keepsake-photo { width: 100%; overflow: visible; filter: drop-shadow(1px 3px 1px #9f657b38); }
+        .letter-writing { position: relative; overflow-wrap: anywhere; }
+        .letter-writing h2 {
+            margin: 0 0 12px; font-size: clamp(24px, 4vw, 34px); font-weight: 400;
+            line-height: 1.35; letter-spacing: .06em; color: #863453;
         }
-        @keyframes seal-glow { 0%, 100% { box-shadow: 0 3px 10px rgba(0,0,0,.4), inset 0 -3px 6px rgba(0,0,0,.25), 0 0 0 rgba(243,217,139,0); } 50% { box-shadow: 0 3px 10px rgba(0,0,0,.4), inset 0 -3px 6px rgba(0,0,0,.25), 0 0 22px rgba(243,217,139,.7); } }
-        .env-to {
-            position: absolute; left: 0; right: 0; bottom: 13%; z-index: 4;
-            text-align: center; color: var(--gold); font-size: 17px; letter-spacing: 2px;
-            transition: opacity 0.4s ease;
+        .letter-note .to, .letter-note .from { font-size: 14px; line-height: 1.6; }
+        .letter-note .msg { margin: 7px 0 12px; font-size: clamp(16px,2vw,20px); line-height: 1.65; white-space: pre-wrap; }
+        .letter-note .from { text-align: right; }
+        .s-open .bow-loop { animation: untie-loop .78s cubic-bezier(.4,0,.36,1) forwards; }
+        .s-open .loop-r { animation-delay: .08s; }
+        .s-open .hinge { animation: lift-lid 1s .88s cubic-bezier(.42,0,.23,1) both; }
+        .s-open .env-lid { animation: lid-depth 1s .88s step-end both, lower-envelope 1.2s 2.05s both; }
+        .s-open .env-back, .s-open .env-pocket, .s-open .env-bow { animation: lower-envelope 1.2s 2.05s both; }
+        .s-open .letter-note { visibility: visible; animation: extract-paper 3.3s both; }
+        @keyframes untie-loop { 30% { transform: scale(1.08,.82); } 100% { transform: scale(.015,.1); } }
+        @keyframes lift-lid { to { transform: rotateX(168deg); filter: brightness(.93); } }
+        @keyframes lid-depth { 0% { z-index: 5; } 55%,100% { z-index: 2; } }
+        @keyframes lower-envelope {
+            0% { transform: rotate(-8deg); }
+            68% { opacity: 1; }
+            100% { transform: translateY(75svh) rotate(4deg); opacity: 0; visibility: hidden; }
         }
-        .invite-tip {
-            position: absolute; left: 50%; top: calc(100% + 34px); transform: translateX(-50%);
-            white-space: nowrap; color: rgba(243, 217, 139, 0.85); font-size: 14px; letter-spacing: 3px;
-            animation: tip-breathe 2s ease-in-out infinite; transition: opacity 0.4s ease;
+        @keyframes extract-paper {
+            0%,42% { visibility: hidden; transform: rotate(-8deg) scale(var(--tucked)); }
+            43%,55% { visibility: visible; transform: rotate(-8deg) scale(var(--tucked)); }
+            72% { transform: translateY(-14%) rotate(-7deg) scale(var(--tucked)); }
+            91% { transform: translateY(-2%) rotate(.6deg) scale(1.005); }
+            100% { transform: none; }
         }
-        @keyframes tip-breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-        #invite.s-open .env-flap { transform: rotateX(180deg); z-index: 1; }
-        #invite.s-open .env-seal { transform: translateY(30px) scale(0.4); opacity: 0; }
-        #invite.s-open .env-to, #invite.s-open .invite-tip { opacity: 0; animation: none; }
-        #invite.s-out .env-back, #invite.s-out .env-front { transform: translateY(75vh) rotate(6deg); opacity: 0; }
-        #invite.s-out .env-flap { transform: translateY(75vh) rotate(6deg) rotateX(180deg); opacity: 0; }
-
-        /* 贺卡：先藏在信封里，抽出后移到中间，封面向上翻开 */
-        .letter {
-            position: absolute; left: 50%; top: 50%; z-index: 2;
-            width: calc(var(--w) * 0.9); height: calc(var(--h) * 0.82);
-            transform-origin: top center; transform-style: preserve-3d;
-            transform: translate(-50%, -46%);
-            transition: transform 0.9s cubic-bezier(.3, .7, .3, 1), opacity 1.1s ease;
+        #invite:not(.s-ready) { overflow: clip; }
+        @media (max-width: 520px) {
+            .mail-scene { min-height: min(60svh,400px); }
+            .env-layer { width: 91%; }
+            .letter-note { grid-template-columns: 1fr; gap: 8px; padding: 22px; }
+            .keepsake-photo { width: min(52%,158px); justify-self: center; }
+            .letter-writing h2 { margin-bottom: 8px; }
         }
-        #invite.s-rise .letter { transform: translate(-50%, -46%) translateY(-110%); }
-        #invite.s-out .letter { z-index: 6; transform: translate(-50%, 0) scale(1.15); }
-        #invite.s-leave .letter {
-            transform: translate(-50%, -150%) scale(0.12); opacity: 0;
-            transition: transform 1.1s cubic-bezier(.5, 0, .75, 0), opacity 1.1s ease;
+        @media (prefers-reduced-motion: reduce) {
+            #invite, #invite * { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; }
         }
-        .card-inside {
-            position: absolute; inset: 0; border-radius: 6px; box-sizing: border-box;
-            padding: 14px 22px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
-            background: linear-gradient(170deg, #fdf8ec, #f3e9d2);
-            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4), inset 0 0 0 6px #fbf4e4, inset 0 0 0 7px rgba(190, 150, 70, 0.55);
-            color: #5a4030; text-align: center;
-        }
-        .card-inside .deco { color: #c9a043; font-size: 11px; letter-spacing: 6px; opacity: 0.8; }
-        .card-inside .to { align-self: flex-start; font-size: 13px; color: #a2782f; letter-spacing: 1px; }
-        .card-inside .msg { line-height: 1.55; white-space: pre-wrap; letter-spacing: 1px; }
-        .card-inside .from { align-self: flex-end; font-size: 12px; color: #a2782f; letter-spacing: 1px; }
-        .card-cover {
-            position: absolute; inset: 0; transform-origin: top center; transform-style: preserve-3d;
-            transform: translateZ(1px);
-            transition: transform 1.2s cubic-bezier(.4, .1, .2, 1);
-        }
-        #invite.s-unfold .card-cover { transform: translateZ(1px) rotateX(180deg); }
-        .cover-front, .cover-back {
-            position: absolute; inset: 0; border-radius: 6px; overflow: hidden;
-            backface-visibility: hidden; -webkit-backface-visibility: hidden;
-            background:
-                radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.6px) 0 0 / 16px 16px,
-                radial-gradient(circle at 30% 20%, #1d5c3c, #0d3320);
-            box-shadow: inset 0 0 0 6px var(--green), inset 0 0 0 7px rgba(243, 217, 139, 0.75),
-                        inset 0 0 0 10px var(--green), inset 0 0 0 11px rgba(243, 217, 139, 0.35);
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-        }
-        .cover-back { transform: rotateX(180deg); color: rgba(243, 217, 139, 0.75); font-size: 13px; letter-spacing: 3px; }
-        .cover-front::after {
-            content: ''; position: absolute; inset: 0;
-            background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.16) 50%, transparent 60%);
-            background-size: 250% 100%; animation: cover-shine 3.5s ease-in-out infinite;
-        }
-        @keyframes cover-shine { 0% { background-position: 120% 0; } 60%, 100% { background-position: -120% 0; } }
-        .cover-title { font-family: 'Cinzel', serif; color: var(--gold); font-size: 22px; letter-spacing: 2px; text-shadow: 0 0 12px rgba(243, 217, 139, 0.4); }
-        .cover-sub { color: #fff3d6; font-size: 13px; letter-spacing: 6px; opacity: 0.85; }
-        .invite-go {
-            position: absolute; left: 50%; top: calc(50% + var(--h) * 0.95 + 18px); transform: translateX(-50%);
-            padding: 9px 22px; border-radius: 999px; white-space: nowrap; cursor: pointer;
-            background: rgba(243, 217, 139, 0.92); color: #3a2410; font-size: 15px; letter-spacing: 3px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-            opacity: 0; pointer-events: none; transition: opacity 0.6s ease;
-        }
-        #invite.s-ready .invite-go { opacity: 1; pointer-events: auto; animation: go-pulse 1.8s ease-in-out infinite; }
-        #invite.s-leave .invite-go { opacity: 0; }
-        @keyframes go-pulse { 0%, 100% { box-shadow: 0 6px 20px rgba(0,0,0,.35), 0 0 0 0 rgba(243,217,139,.5); } 50% { box-shadow: 0 6px 20px rgba(0,0,0,.35), 0 0 0 10px rgba(243,217,139,0); } }
 
         #card-panel {
             position: absolute; top: 50%; left: 50%;
@@ -544,37 +504,119 @@
 <body>
 
     <div id="invite">
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+            <defs>
+                <image id="mail-art" href="./images/shoujo-envelope.jpg" width="1774" height="887"/>
+                <linearGradient id="shell" x2=".8" y2="1">
+                    <stop stop-color="#ffd0df"/>
+                    <stop offset="1" stop-color="#f4a3c6"/>
+                </linearGradient>
+                <linearGradient id="lid" x2=".7" y2="1">
+                    <stop stop-color="#ffdbd4"/>
+                    <stop offset="1" stop-color="#ffb5d1"/>
+                </linearGradient>
+            </defs>
+        </svg>
         <div class="invite-stage">
-            <div class="env-back"></div>
-            <div class="letter">
-                <div class="card-inside">
-                    <div class="deco">✦ ❄ ✦</div>
-                    <div class="to"></div>
-                    <div class="msg"></div>
-                    <div class="from"></div>
+            <div class="mail-scene">
+                <div class="env-layer env-back" aria-hidden="true">
+                    <svg viewBox="0 0 800 540">
+                        <rect x="1" y="1" width="798" height="538" rx="11" fill="#cd91b2" stroke="#702747" stroke-width="3"/>
+                    </svg>
                 </div>
-                <div class="card-cover">
-                    <div class="cover-front">
-                        <svg width="46" height="56" viewBox="0 0 60 72" aria-hidden="true">
-                            <path d="M30 12 L41 27 H19 Z" fill="#f3d98b" opacity="0.95"/>
-                            <path d="M30 21 L47 42 H13 Z" fill="#f3d98b" opacity="0.85"/>
-                            <path d="M30 31 L53 59 H7 Z" fill="#f3d98b" opacity="0.75"/>
-                            <rect x="26.5" y="59" width="7" height="8" rx="1" fill="#c9a043"/>
-                            <circle cx="24" cy="38" r="1.8" fill="#d61f3a"/><circle cx="37" cy="48" r="1.8" fill="#d61f3a"/><circle cx="27" cy="53" r="1.8" fill="#fff6dc"/>
-                            <path d="M30 2 l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="#fff1c2"/>
+                <div class="env-layer env-lid" aria-hidden="true">
+                    <div class="hinge">
+                        <svg viewBox="0 0 800 540">
+                            <g transform="scale(1.066) rotate(11.7) translate(-23 -263)">
+                                <path d="M23 264 L752 113 Q773 112 773 150 Q776 184 754 196 Q766 225 736 244 Q726 253 720 251 Q732 282 704 304 Q683 320 665 311 Q654 342 627 339 Q610 377 574 366 Q551 402 513 392 Q476 431 427 431 Q383 456 349 439 Q303 457 273 433 Q234 451 213 431 Q192 432 183 398 Q140 412 122 365 Q81 379 66 328 Q31 332 23 264 Z" fill="#ffe9cc" stroke="#78264b" stroke-width="3"/>
+                                <path d="M25 264 L752 114 Q720 235 542 347 Q433 422 307 390 Q90 337 25 264Z" fill="url(#lid)" stroke="#ec819c" stroke-width="1.6"/>
+                                <g class="">
+                                    <clipPath id="flap-heart">
+                                        <path d="M334 201 L484 197 485 267 337 270 Z"/>
+                                    </clipPath>
+                                    <use href="#mail-art" clip-path="url(#flap-heart)"/>
+                                </g>
+                                <g class="">
+                                    <clipPath id="holly">
+                                        <path d="M571 290 Q587 270 578 237 Q604 250 613 209 Q629 231 659 210 Q638 241 653 255 Q625 258 623 292 Q645 299 668 284 Q662 302 694 284 Q695 302 724 325 Q697 319 685 337 Q663 318 640 324 Q634 340 613 340 Q594 340 596 316 Q579 326 578 304 Z"/>
+                                    </clipPath>
+                                    <use href="#mail-art" clip-path="url(#holly)"/>
+                                </g>
+                            </g>
                         </svg>
-                        <div class="cover-title">Merry Christmas</div>
-                        <div class="cover-sub">圣诞快乐</div>
                     </div>
-                    <div class="cover-back">✦ WITH LOVE ✦</div>
                 </div>
+                <article class="letter-note" aria-label="圣诞来信" inert="">
+                    <svg class="note-stock" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M12 7 Q26 1 42 6 T78 5 T114 6 T150 5 T186 6 T222 5 T258 6 T294 5 T330 6 T366 5 T402 6 T438 5 T474 6 T510 5 T546 6 T582 5 Q595 4 596 17 L597 299 Q596 313 581 313 Q560 320 541 314 T500 315 T459 314 T418 315 T377 314 T336 315 T295 314 T254 315 T213 314 T172 315 T131 314 T90 315 T49 314 T14 315 Q4 314 4 299 L3 22 Q2 12 12 7Z" fill="#fff0de" stroke="#803351" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+                        <g fill="none" stroke="#e59ab1" stroke-width="2" stroke-linecap="round">
+                            <path d="M17 46 Q14 23 26 21 Q34 16 40 22 T56 20 Q68 13 88 18"/>
+                            <path d="M583 279 Q586 298 575 299 Q568 305 561 299 T545 302 Q533 308 509 303"/>
+                        </g>
+                    </svg>
+                    <svg class="keepsake-photo" viewBox="1042 257 338 330" role="img" aria-label="窗边圣诞树的纪念照">
+                        <g class="">
+                            <clipPath id="print">
+                                <path d="M1049 333 L1110 318 1107 303 1216 263 1225 294 1317 273 1372 523 1151 577 1100 534 Z"/>
+                            </clipPath>
+                            <use href="#mail-art" clip-path="url(#print)"/>
+                        </g>
+                    </svg>
+                    <div class="letter-writing">
+                        <h2>圣诞快乐</h2>
+                        <div class="to"></div>
+                        <p class="msg"></p>
+                        <div class="from"></div>
+                    </div>
+                </article>
+                <div class="env-layer env-pocket" aria-hidden="true">
+                    <svg viewBox="0 0 800 540">
+                        <path d="M1 22 Q1 14 12 26 L355 279 Q402 308 447 277 L787 25 Q799 15 799 25 V525 Q799 539 785 539 H15 Q1 539 1 525Z" fill="url(#shell)" stroke="#702747" stroke-width="3"/>
+                        <path d="M5 525 L311 254 M794 525 L490 250" fill="none" stroke="#b65f88" stroke-width="2"/>
+                    </svg>
+                </div>
+                <div class="env-layer env-bow" aria-hidden="true">
+                    <svg viewBox="0 0 800 540">
+                        <g transform="scale(1.066) rotate(11.7) translate(-23 -263)">
+                            <path fill="#cb3761" stroke="#792545" stroke-width="2" d="M425 427 C353 457 258 516 229 625 L280 611 L332 682 C351 564 402 472 430 443 Z">
+                                <animate attributeName="d" begin="indefinite" dur=".9s" fill="freeze" values="M425 427 C353 457 258 516 229 625 L280 611 L332 682 C351 564 402 472 430 443 Z;M425 427 C322 464 289 550 194 516 L199 537 L169 551 C287 605 358 463 430 443 Z;M425 427 C323 451 273 384 148 419 L164 432 L143 454 C277 412 314 480 430 443 Z"/>
+                            </path>
+                            <path fill="#cb3761" stroke="#792545" stroke-width="2" d="M453 425 C517 434 602 453 642 545 L593 543 L561 610 C534 544 479 486 453 444 Z">
+                                <animate attributeName="d" begin="indefinite" dur=".9s" fill="freeze" values="M453 425 C517 434 602 453 642 545 L593 543 L561 610 C534 544 479 486 453 444 Z;M453 425 C542 433 615 513 691 473 L683 496 L712 502 C631 574 515 471 453 444 Z;M453 425 C553 393 649 453 718 422 L712 443 L739 452 C647 495 556 423 453 444 Z"/>
+                            </path>
+                            <path fill="#ffadbc" d="M329 498 Q306 518 291 537 Q312 523 326 525 L338 512 Z">
+                                <animate attributeName="d" begin="indefinite" dur=".9s" fill="freeze" values="M329 498 Q306 518 291 537 Q312 523 326 525 L338 512 Z;M298 504 Q273 522 254 524 Q278 531 294 516 L305 508 Z;M289 418 Q259 408 242 410 Q258 422 282 426 L299 424 Z"/>
+                            </path>
+                            <path fill="#ffadbc" d="M533 452 Q554 462 574 482 Q551 472 546 479 L535 464 Z">
+                                <animate attributeName="d" begin="indefinite" dur=".9s" fill="freeze" values="M533 452 Q554 462 574 482 Q551 472 546 479 L535 464 Z;M562 467 Q589 481 610 487 Q589 484 583 492 L563 479 Z;M583 421 Q605 421 631 429 Q606 428 597 435 L581 428 Z"/>
+                            </path>
+                            <g class="bow-loop loop-l">
+                                <clipPath id="bow-left">
+                                    <path d="M407 399 Q348 320 266 330 Q244 331 242 365 L230 421 Q222 459 253 463 Q320 474 405 439 Z"/>
+                                </clipPath>
+                                <use href="#mail-art" clip-path="url(#bow-left)"/>
+                            </g>
+                            <g class="bow-loop loop-r">
+                                <clipPath id="bow-right">
+                                    <path d="M451 394 Q495 291 555 288 Q580 278 592 307 L620 365 Q639 401 600 416 Q558 438 469 427 Z"/>
+                                </clipPath>
+                                <use href="#mail-art" clip-path="url(#bow-right)"/>
+                            </g>
+                            <g class="">
+                                <clipPath id="bow-star">
+                                    <path d="M428 350 L450 386 497 383 474 420 489 462 449 447 409 477 408 432 373 406 414 399 Z"/>
+                                </clipPath>
+                                <use href="#mail-art" clip-path="url(#bow-star)"/>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+                <button class="env-layer invite-open" type="button" aria-label="拆开蝴蝶结信封"></button>
             </div>
-            <div class="env-front"></div>
-            <div class="env-flap"></div>
-            <div class="env-seal">❄</div>
-            <div class="env-to"></div>
-            <div class="invite-tip">轻点信封，打开贺卡</div>
-            <div class="invite-go">走进圣诞夜 ✨</div>
+            <div class="invite-controls">
+                <button class="invite-tip" type="button">轻点星扣，拆开来信</button>
+                <button class="invite-go" type="button">走进圣诞夜 →</button>
+            </div>
         </div>
     </div>
     <div id="loader">
@@ -2058,40 +2100,44 @@
             if (!coachSeen()) setTimeout(startCoach, (INTRO.starAt + 2.5) * 1000);
         }
 
-        // --- 开场贺卡：信封 → 抽出贺卡 → 翻开读祝福 → 飞向树顶 ---
         function setupInvite() {
             const el = document.getElementById('invite');
+            const note = el.querySelector('.letter-note');
+            const go = el.querySelector('.invite-go');
+            const sharedUI = document.getElementById('ui-layer');
             document.body.classList.add('pre-story');
-            const msg = card.msg || SITE.starMessage || '圣诞快乐';
-            el.querySelector('.env-to').textContent = card.to ? `To ${card.to}` : '一封给你的圣诞贺卡';
-            el.querySelector('.card-inside .to').textContent = card.to ? `To ${card.to}` : '致 正在看这张贺卡的你';
-            const msgEl = el.querySelector('.card-inside .msg');
-            msgEl.textContent = msg;
-            msgEl.style.fontSize = msg.length > 48 ? '13px' : msg.length > 24 ? '15px' : '18px';
-            el.querySelector('.card-inside .from').textContent = card.from ? `— ${card.from}` : `— ${new Date().getFullYear()} · 圣诞`;
+            sharedUI.inert = true;
+            note.querySelector('.to').textContent = card.to ? `亲爱的${card.to}，` : '亲爱的你，';
+            note.querySelector('.msg').textContent = card.msg || SITE.starMessage || '圣诞快乐';
+            note.querySelector('.from').textContent = card.from ? `— ${card.from}` : `${new Date().getFullYear()} · 圣诞`;
 
-            const steps = [['s-open', 0], ['s-rise', 650], ['s-out', 1550], ['s-unfold', 2300], ['s-ready', 3400]];
             const open = () => {
                 if (el.classList.contains('s-open')) return;
-                // 这一下点击也解锁了浏览器的声音，顺势放起八音盒
+                const pocket = el.querySelector('.env-pocket');
+                const scale = Math.min(pocket.offsetWidth / note.offsetWidth,
+                    pocket.offsetHeight / note.offsetHeight) * .9;
+                el.style.setProperty('--tucked', scale);
+                note.addEventListener('animationend', () => {
+                    el.classList.add('s-ready');
+                    note.inert = false;
+                    go.focus({ preventScroll: true });
+                }, { once: true });
+                for (const ribbon of el.querySelectorAll('.env-bow animate')) {
+                    if (matchMedia('(prefers-reduced-motion: reduce)').matches) ribbon.setAttribute('dur', '.001s');
+                    ribbon.beginElement();
+                }
+                el.classList.add('s-open');
                 if (!music.playing) toggleMusic();
-                steps.forEach(([cls, delay]) => setTimeout(() => el.classList.add(cls), delay));
             };
-            const enter = (e) => {
-                e.stopPropagation();
+            el.querySelector('.invite-open').addEventListener('click', open);
+            el.querySelector('.invite-tip').addEventListener('click', open);
+            go.addEventListener('click', () => {
                 if (el.classList.contains('s-leave')) return;
                 el.classList.add('s-leave');
+                sharedUI.inert = false;
                 beginStory();
-                setTimeout(() => el.remove(), 1300);
-            };
-            el.querySelector('.invite-stage').addEventListener('click', open);
-            el.querySelector('.invite-go').addEventListener('click', enter);
-            const onKey = (e) => {
-                if (!el.isConnected) return window.removeEventListener('keydown', onKey);
-                if (e.key !== 'Enter' && e.key !== ' ') return;
-                if (el.classList.contains('s-ready')) enter(e); else open();
-            };
-            window.addEventListener('keydown', onKey);
+                setTimeout(() => el.remove(), 1150);
+            });
         }
 
         let captionTarget = null;
