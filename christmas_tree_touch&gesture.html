@@ -22,7 +22,7 @@
             overflow: hidden; 
             background: radial-gradient(circle at center, #0f2027 0%, #203a43 50%, #2c5364 100%); 
             background-color: #050d1a;
-            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
+            font-family: 'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'PingFang SC', serif;
             touch-action: none; 
             user-select: none;
             -webkit-user-select: none;
@@ -60,23 +60,9 @@
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* Typography */
-        h1 {
-            color: rgba(255, 236, 200, 0.85); font-size: 7vw;
-            margin: 0; font-weight: 400;
-            letter-spacing: 0.2em;
-            text-shadow: 0 0 18px rgba(10, 20, 40, 0.6);
-            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
-            transition: opacity 3s ease;
-            text-align: center; pointer-events: none;
-        }
-        @media (min-width: 768px) { h1 { font-size: 32px; } }
-        /* 开场过后文字慢慢隐去，把画面留给夜景；贺卡链接的祝福保留 */
-        body.quiet h1 { opacity: 0; }
-
         /* Controls */
         .controls-wrapper {
-            position: absolute; top: 100px; right: 20px;        
+            position: absolute;
             pointer-events: auto;
             display: flex; flex-direction: column; align-items: flex-end;
             gap: 10px; z-index: 20;
@@ -94,114 +80,83 @@
         }
 
         .control-btn {
-            background: rgba(12, 24, 48, 0.45);
-            border: 1px solid rgba(243, 217, 139, 0.35); border-radius: 999px;
-            color: #f3d98b; padding: 8px 18px;
-            cursor: pointer; letter-spacing: 2px; font-size: 13px;
-            transition: all 0.3s;
-            display: flex; align-items: center; justify-content: center; gap: 6px;
+            background: rgba(8, 14, 32, 0.5);
+            border: 1px solid rgba(255, 240, 215, 0.14); border-radius: 999px;
+            color: rgba(255, 244, 225, 0.85); padding: 8px 20px;
+            cursor: pointer; letter-spacing: 0.2em; font-size: 14px;
+            transition: color 0.3s, border-color 0.3s, background 0.3s;
+            display: flex; align-items: center; justify-content: center;
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-            min-width: 108px; box-sizing: border-box;
+            box-sizing: border-box;
         }
-        .btn-group .control-btn { width: 128px; }
-        .control-btn.active {
-            background: rgba(243, 217, 139, 0.85); color: #1a2440;
-            box-shadow: 0 0 15px rgba(243, 217, 139, 0.5);
-        }
-        .control-btn:hover {
-            background: rgba(243, 217, 139, 0.9); color: #1a2440;
-            box-shadow: 0 0 18px rgba(243, 217, 139, 0.4);
-        }
+        .btn-group .control-btn { min-width: 112px; }
+        .control-btn:hover, .control-btn.active { color: #fff4de; border-color: rgba(255, 240, 215, 0.45); }
+        .control-btn.active { background: rgba(255, 240, 215, 0.1); }
 
-        .hint-text {
-            color: rgba(243, 217, 139, 0.55); font-size: 11px;
-            letter-spacing: 1px; text-align: right; margin-top: 5px; white-space: nowrap;
+        /* 按钮都收在右上角一个小图标里，点开才出现，不挡住树 */
+        .controls-wrapper { top: 18px; right: 18px; }
+        #menu-btn {
+            width: 40px; height: 40px; padding: 0; border-radius: 50%;
+            color: rgba(255, 240, 215, 0.6); background: rgba(8, 14, 32, 0.18);
         }
-
-        /* 手机上按钮收进一个菜单，不挡住树 */
-        #menu-btn { display: none; }
-        @media (max-width: 640px) {
-            .controls-wrapper { top: 14px; right: 12px; }
-            #menu-btn {
-                display: flex; width: 40px; height: 40px; min-width: 0; padding: 0;
-                font-size: 18px; letter-spacing: 0;
-            }
-            .btn-group, .hint-text {
-                opacity: 0; transform: translateY(-6px); pointer-events: none;
-                transition: opacity 0.3s, transform 0.3s;
-            }
-            .controls-wrapper.open .btn-group, .controls-wrapper.open .hint-text {
-                opacity: 1; transform: none; pointer-events: auto;
-            }
-            #ui-layer { padding-top: 64px; }
+        .btn-group {
+            opacity: 0; transform: translateY(-6px); pointer-events: none;
+            transition: opacity 0.3s, transform 0.3s;
         }
+        .controls-wrapper.open .btn-group { opacity: 1; transform: none; pointer-events: auto; }
+        @media (max-width: 640px) { .controls-wrapper { top: 14px; right: 12px; } }
 
         input[type="file"] { display: none; }
 
-        /* 照片回忆：点开照片时显示日期和一句话 */
+        /* 照片回忆：点开照片时，照片下面浮出那句话（日期已经写在相纸上），没有框 */
         #memory-caption {
-            position: absolute; bottom: 110px; left: 50%;
-            transform: translate(-50%, 10px);
-            width: max-content; max-width: 84vw; box-sizing: border-box; text-align: center;
+            position: absolute; bottom: 112px; left: 50%;
+            transform: translate(-50%, 8px);
+            width: min(84vw, 520px); text-align: center;
             pointer-events: none; z-index: 30;
-            padding: 14px 28px; border-radius: 12px;
-            background: rgba(5, 13, 26, 0.7);
-            border: 1px solid rgba(212, 175, 55, 0.3);
-            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
-            opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease;
+            opacity: 0; transition: opacity 1s ease, transform 1s ease;
+        }
+        #memory-caption::before {
+            content: ''; position: absolute; inset: -28px -40px; z-index: -1;
+            background: radial-gradient(closest-side, rgba(4, 8, 22, 0.55), rgba(4, 8, 22, 0));
         }
         #memory-caption.show { opacity: 1; transform: translate(-50%, 0); }
-        #memory-caption .date { color: #d4af37; font-size: 13px; letter-spacing: 3px; }
         #memory-caption .text {
-            color: #fff; font-size: 20px; margin-top: 8px;
-            text-shadow: 0 0 12px rgba(0, 0, 0, 0.8), 0 0 20px rgba(252, 238, 167, 0.4);
+            color: #fff6e6; font-size: 21px; line-height: 1.5; letter-spacing: 0.08em;
+            white-space: pre-line; text-wrap: balance; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85);
         }
-        #memory-caption .date:empty, #memory-caption .text:empty { display: none; }
-        #memory-caption .hint { font-size: 12px; color: rgba(243, 217, 139, 0.6); margin-top: 10px; letter-spacing: 1px; }
+        #memory-caption .text:empty { display: none; }
 
         /* 聚焦照片时左右翻看 */
         .photo-nav {
             position: absolute; top: 50%; transform: translateY(-50%);
             width: 46px; height: 46px; border-radius: 50%;
             display: none; align-items: center; justify-content: center;
-            background: rgba(12, 24, 48, 0.45); border: 1px solid rgba(243, 217, 139, 0.45);
-            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-            color: #f3d98b; font-size: 26px; cursor: pointer; z-index: 25; pointer-events: auto;
+            background: rgba(8, 14, 32, 0.18); border: 1px solid rgba(255, 240, 215, 0.16);
+            backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            color: rgba(255, 240, 215, 0.6); font-size: 24px; cursor: pointer; z-index: 25; pointer-events: auto;
         }
         #nav-prev { left: 16px; }
         #nav-next { right: 16px; }
         body.focus-open.multi-photo .photo-nav { display: flex; }
         .photo-nav:active { transform: translateY(-50%) scale(0.9); }
 
-        /* 新手引导 */
+        /* 第一次打开时的一句淡淡的提示，几秒后自己消失 */
         #coach {
-            position: absolute; left: 50%; bottom: 122px; z-index: 30;
-            transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
-            display: flex; align-items: center; gap: 12px;
-            padding: 12px 18px; border-radius: 999px;
-            background: rgba(12, 24, 48, 0.72); border: 1px solid rgba(243, 217, 139, 0.45);
-            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            color: #fff6dc; font-size: 15px; letter-spacing: 1px; white-space: nowrap;
-            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-            transition: opacity 0.4s ease, transform 0.4s ease;
+            position: absolute; left: 50%; bottom: 104px; z-index: 30;
+            transform: translate(-50%, 6px); opacity: 0; pointer-events: none;
+            color: rgba(255, 244, 225, 0.72); font-size: 14px; letter-spacing: 0.25em; white-space: nowrap;
+            text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+            transition: opacity 1.2s ease, transform 1.2s ease;
         }
-        #coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-        body.focus-open #coach { opacity: 0; pointer-events: none; }
-        #coach .icon { font-size: 22px; display: inline-block; }
-        #coach .icon.drag { animation: coach-drag 1.6s ease-in-out infinite; }
-        #coach .icon.tap { animation: coach-tap 1.1s ease-in-out infinite; }
-        #coach .step { font-size: 11px; color: rgba(243, 217, 139, 0.6); white-space: nowrap; }
-        #coach .skip {
-            font-size: 12px; color: rgba(243, 217, 139, 0.75); cursor: pointer; white-space: nowrap;
-            padding-left: 12px; border-left: 1px solid rgba(243, 217, 139, 0.25);
+        #coach::before {
+            content: ''; position: absolute; inset: -18px -36px; z-index: -1;
+            background: radial-gradient(closest-side, rgba(4, 8, 22, 0.5), rgba(4, 8, 22, 0));
         }
-        @keyframes coach-drag { 0%, 100% { transform: translateX(-9px) rotate(-8deg); } 50% { transform: translateX(9px) rotate(8deg); } }
-        @keyframes coach-tap { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(4px) scale(0.86); } }
-        body.coach-bar .mode-btn { animation: coach-glow 1.4s ease-in-out infinite; }
-        @keyframes coach-glow { 0%, 100% { box-shadow: 0 0 0 rgba(243, 217, 139, 0); } 50% { box-shadow: 0 0 18px rgba(243, 217, 139, 0.75); } }
+        #coach.show { opacity: 1; transform: translate(-50%, 0); }
+        body.focus-open #coach { opacity: 0; }
         @media (max-width: 640px) {
-            #coach { bottom: 118px; font-size: 14px; white-space: normal; width: max-content; max-width: 88vw; border-radius: 22px; }
+            #coach { bottom: 96px; font-size: 13px; }
             #memory-caption { bottom: 118px; }
             .photo-nav { width: 40px; height: 40px; font-size: 22px; }
             #nav-prev { left: 8px; }
@@ -216,6 +171,7 @@
             box-sizing: border-box; touch-action: pan-y; color: var(--ink);
             background: radial-gradient(ellipse at 45% 39%, #c197b26b, transparent 61%),
                         linear-gradient(150deg, #524969c9, #34304eab 48%, #181d38ac);
+            backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
             transition: opacity 1.1s ease-in-out;
         }
         #invite.s-leave { opacity: 0; pointer-events: none; }
@@ -331,26 +287,32 @@
             display: flex; gap: 15px;
             z-index: 20; pointer-events: auto;
         }
+        /* 细线图标，平时淡淡的，碰到或选中才亮 */
         .mode-btn {
-            width: 48px; height: 48px; border-radius: 50%;
-            background: rgba(12, 24, 48, 0.45);
-            border: 1px solid rgba(243, 217, 139, 0.45);
-            color: #f3d98b; font-size: 20px;
-            -webkit-backdrop-filter: blur(4px);
+            width: 42px; height: 42px; border-radius: 50%; box-sizing: border-box;
+            background: rgba(8, 14, 32, 0.18);
+            border: 1px solid rgba(255, 240, 215, 0.16);
+            color: rgba(255, 240, 215, 0.55);
             display: flex; align-items: center; justify-content: center;
-            cursor: pointer; transition: all 0.3s;
-            backdrop-filter: blur(4px);
+            cursor: pointer; transition: color 0.3s, border-color 0.3s, background 0.3s, transform 0.2s;
+            backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
         }
-        .mode-btn:active { transform: scale(0.9); background: rgba(243, 217, 139, 0.85); }
-        .mode-btn.active { box-shadow: 0 0 14px rgba(243, 217, 139, 0.6); border-color: #f3d98b; background: rgba(243, 217, 139, 0.22); }
-        /* 按钮下方的文字说明 */
-        .mode-btn { position: relative; }
-        .mode-btn::after {
-            content: attr(data-label); position: absolute; top: 100%; margin-top: 5px;
-            font-size: 11px; color: rgba(243, 217, 139, 0.8); white-space: nowrap; letter-spacing: 1px;
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+        .mode-btn svg, #menu-btn svg {
+            width: 20px; height: 20px; fill: none; stroke: currentColor;
+            stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round;
         }
-        @media (max-width: 640px) { #mode-bar { gap: 12px; bottom: 34px; } .mode-btn { width: 44px; height: 44px; font-size: 18px; } }
+        .mode-btn:hover, .mode-btn.active { color: #fff4de; border-color: rgba(255, 240, 215, 0.45); }
+        .mode-btn.active { background: rgba(255, 240, 215, 0.08); }
+        .mode-btn:active { transform: scale(0.92); color: #fff4de; }
+        @media (max-width: 640px) { #mode-bar { gap: 14px; bottom: 30px; } }
+        @media (max-height: 500px) and (orientation: landscape) {
+            #mode-bar { left: auto; right: max(16px, env(safe-area-inset-right)); bottom: 14px; transform: none; gap: 10px; }
+            .mode-btn { width: 36px; height: 36px; }
+            .mode-btn svg { width: 17px; height: 17px; }
+            #coach { bottom: 22px; font-size: 13px; }
+            #memory-caption { bottom: 12px; width: min(56vw, 420px); }
+            #memory-caption .text { font-size: 16px; }
+        }
         
         /* Webcam feedback */
         #webcam-wrapper {
@@ -381,7 +343,7 @@
             border: 1px solid rgba(243, 217, 139, 0.4);
             padding: 20px; color: #f3d98b; line-height: 1.9; white-space: pre-line;
             z-index: 200; text-align: center;
-            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
+            font-family: 'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'PingFang SC', serif;
             display: none; border-radius: 18px; min-width: 200px;
         }
 /* <!--
@@ -489,11 +451,11 @@
             font-display: swap;
             src: url('./vendor/fonts/cinzel-latin.woff2') format('woff2');
         }
-        /* 站酷快乐体，已裁剪为常用 3800 字；生僻字会回退到系统字体 */
+        /* 霞鹜文楷，已裁剪为常用 3800 字；生僻字会回退到系统楷体 */
         @font-face {
-            font-family: 'ZCOOL KuaiLe';
+            font-family: 'LXGW WenKai';
             font-display: swap;
-            src: url('./vendor/fonts/zcool-kuaile.woff2') format('woff2');
+            src: url('./vendor/fonts/lxgw-wenkai.woff2') format('woff2');
         }
     </style>
 
@@ -633,21 +595,14 @@
     <div id="msg-box"></div>
 
     <div id="memory-caption">
-        <div class="date"></div>
         <div class="text"></div>
-        <div class="hint"></div>
     </div>
     <div class="photo-nav" id="nav-prev" onclick="focusStep(-1)">‹</div>
     <div class="photo-nav" id="nav-next" onclick="focusStep(1)">›</div>
-    <div id="coach">
-        <span class="icon"></span>
-        <span class="text"></span>
-        <span class="step"></span>
-        <span class="skip">跳过</span>
-    </div>
+    <div id="coach"></div>
 
     <div id="card-panel">
-        <div>💌 写一张贺卡</div>
+        <div>写一张贺卡</div>
         <input id="card-to" maxlength="20" placeholder="送给：小明">
         <textarea id="card-msg" rows="3" maxlength="100" placeholder="圣诞快乐，愿你被温柔以待"></textarea>
         <input id="card-from" maxlength="20" placeholder="来自：你的名字">
@@ -661,35 +616,26 @@
     <div id="canvas-container"></div>
 
     <div id="ui-layer">
-        <h1>圣诞快乐</h1>
-        
         <div class="controls-wrapper">
-            <div class="control-btn" id="menu-btn">☰</div>
+            <div class="control-btn" id="menu-btn" title="菜单" aria-label="菜单"><svg viewBox="0 0 24 24"><path d="M6 9.5h12M6 14.5h12"/></svg></div>
             <div class="btn-group">
-                <div class="control-btn" id="cam-btn">✋ 魔法手势</div>
-                <div class="control-btn" id="card-btn">💌 写贺卡</div>
+                <div class="control-btn" id="card-btn">写贺卡</div>
                 <label class="control-btn">
-                    🖼 添加照片
+                    添加照片
                     <input type="file" id="file-input" multiple accept="image/*">
                 </label>
-                <label class="control-btn">
-                    📁 选文件夹
-                    <input type="file" id="folder-input" webkitdirectory directory multiple>
-                </label>
-                <div class="control-btn" id="clear-btn">🧹 清空照片</div>
-                <div class="control-btn" id="help-btn">❔ 玩法说明</div>
+                <div class="control-btn" id="cam-btn">手势</div>
+                <div class="control-btn" id="help-btn">玩法</div>
+                <div class="control-btn" id="clear-btn">清空照片</div>
             </div>
-            <!-- 【修改】添加了 Press 'S' for Stats 的提示 -->
-            <div class="hint-text">拖动旋转 · 点照片翻开回忆 · 双击散开</div>
         </div>
 
         <!-- 触屏模式切换按钮 -->
         <div id="mode-bar">
-            <div class="mode-btn" data-mode="TREE" data-label="聚成树" onclick="setMode('TREE')">🎄</div>
-            <div class="mode-btn" data-mode="SCATTER" data-label="散成星光" onclick="setMode('SCATTER')">✨</div>
-            <div class="mode-btn" data-mode="FOCUS" data-label="翻回忆" onclick="setMode('FOCUS_RANDOM')">🔍</div>
-            <div class="mode-btn" data-label="放烟花" onclick="fireHeart()">❤️</div>
-            <div class="mode-btn" id="music-btn" data-label="音乐">🎵</div>
+            <div class="mode-btn" data-mode="TREE" title="聚成树" aria-label="聚成树" onclick="setMode('TREE')"><svg viewBox="0 0 24 24"><path d="M12 3.5l5 6.5h-2.6l4.1 5.6H5.5l4.1-5.6H7z"/><path d="M12 15.6v4.9"/></svg></div>
+            <div class="mode-btn" data-mode="SCATTER" title="散成星光" aria-label="散成星光" onclick="setMode('SCATTER')"><svg viewBox="0 0 24 24"><path d="M12 3.5c.7 4.6 2.6 6.6 7.5 7.5-4.9.9-6.8 2.9-7.5 7.5-.7-4.6-2.6-6.6-7.5-7.5 4.9-.9 6.8-2.9 7.5-7.5z"/></svg></div>
+            <div class="mode-btn" data-mode="FOCUS" title="翻回忆" aria-label="翻回忆" onclick="setMode('FOCUS_RANDOM')"><svg viewBox="0 0 24 24"><rect x="5.5" y="3.5" width="13" height="17" rx="1"/><rect x="8" y="6" width="8" height="8.5"/></svg></div>
+            <div class="mode-btn" id="music-btn" title="音乐" aria-label="音乐"><svg viewBox="0 0 24 24"><path d="M9.5 17.5V6.5l9-2v11"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="15.5" r="2"/></svg></div>
         </div>
 
         <!-- 【美化版统计仪表盘】 -->
@@ -802,7 +748,6 @@
             }
         };
 
-        window.fireHeart = () => { coachDone('bar'); launchHeartFirework(); };
 
         // 聚焦时按顺序翻看上一张 / 下一张照片
         function focusStep(delta) {
@@ -831,7 +776,6 @@
 
         async function init() {
             document.title = SITE.title;
-            document.querySelector('h1').textContent = SITE.title;
             initThree();
             setupEnvironment(); 
             setupLights();
@@ -839,7 +783,6 @@
             createEnvironment();
             createTree();
             createSnow();
-            createFireworks();
             createRibbon();
             createTwinkleLights();
             prepareIntro();
@@ -1441,6 +1384,7 @@
         }
 
         // 照片挂饰：每张照片一个独立对象，在树形 / 散开 / 聚焦之间插值
+        const _outward = new THREE.Quaternion();
         class Particle {
             constructor(mesh, type) {
                 this.mesh = mesh; this.type = type;
@@ -1469,16 +1413,18 @@
                     this.mesh.rotation.y += this.spinSpeed.y * dt;
                     this.mesh.rotation.z += this.spinSpeed.z * dt;
                 } else if (mode === 'TREE') {
+                    // 朝外挂着，但大半转向镜头：树转到背面时也看到照片正面，不会露出写字的背面
                     this.mesh.lookAt(0, this.mesh.position.y, 0);
                     this.mesh.rotateY(Math.PI);
+                    _outward.copy(this.mesh.quaternion);
+                    this.mesh.lookAt(camera.position);
+                    this.mesh.quaternion.slerp(_outward, 0.35);
                     this.mesh.rotateZ(Math.sin(clock.elapsedTime * 1.2 + this.mesh.id) * 0.06); // 轻轻摇摆
                 }
                 if (mode === 'FOCUS' && this.mesh === focusTargetMesh) this.mesh.lookAt(camera.position);
                 let s = this.baseScale;
                 if (mode === 'TREE') {
                     if (this.mesh === hoveredPhoto) s *= 1.18;
-                    // 引导"点照片"时，照片轻轻跳动吸引注意
-                    if (coachStep() === 'photo') s *= 1 + 0.12 * Math.max(0, Math.sin(clock.elapsedTime * 5 + this.mesh.id));
                 }
                 if (mode === 'SCATTER') s = this.baseScale * 2.0;
                 else if (mode === 'FOCUS') {
@@ -1841,7 +1787,8 @@
             starShape.closePath();
             const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.4, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2 });
             starGeo.center();
-            const starMat = new THREE.MeshStandardMaterial({ color: 0xffdd88, emissive: 0xffaa00, emissiveIntensity: 1.0, metalness: 1.0, roughness: 0 });
+            // 半哑光的金属：转到侧面时不会把高光反射成一团白光
+            const starMat = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffa21f, emissiveIntensity: 1.0, metalness: 0.6, roughness: 0.38, envMapIntensity: 0.5 });
             const star = new THREE.Mesh(starGeo, starMat);
             star.position.set(0, CONFIG.particles.treeHeight/2 + 1.2, 0);
             star.scale.setScalar(0); // 开场动画中弹出
@@ -1887,7 +1834,7 @@
         }
 
         // --- 拍立得相框：米白相纸，下边写着日期；转到背面能看到那段回忆 ---
-        const POLAROID = { w: 640, h: 780, side: 35, top: 35, font: "'ZCOOL KuaiLe', 'PingFang SC', sans-serif" };
+        const POLAROID = { w: 640, h: 780, side: 35, top: 35, font: "'LXGW WenKai', 'Kaiti SC', serif" };
 
         // 相纸底色，带一点颗粒和边缘的旧纸感
         function paintPaper(ctx, color) {
@@ -1984,7 +1931,7 @@
         }
 
         async function addPhotoToScene(texture, memory) {
-            // 日期和回忆用快乐体书写，先等字体就绪
+            // 日期和回忆用文楷书写，先等字体就绪
             await document.fonts.load(`48px ${POLAROID.font}`).catch(() => {});
             const maxAniso = renderer.capabilities.getMaxAnisotropy();
             const [front, back] = [drawPolaroidFront(texture.image, memory), drawPolaroidBack(memory)].map(canvas => {
@@ -2099,12 +2046,10 @@
             return { to: params.get('to') || '', msg: params.get('msg') || '', from: params.get('from') || '' };
         })();
 
-        // 走进圣诞夜：树开始聚合，标题稍后隐去；贺卡链接在星星点亮时放一朵爱心烟花
+        // 走进圣诞夜：树开始聚合
         function beginStory() {
             startIntro();
             document.body.classList.remove('pre-story');
-            setTimeout(() => document.body.classList.add('quiet'), (INTRO.starAt + 7) * 1000);
-            if (card.to || card.msg) setTimeout(launchHeartFirework, (INTRO.starAt + 0.4) * 1000);
             if (!coachSeen()) setTimeout(startCoach, (INTRO.starAt + 2.5) * 1000);
         }
 
@@ -2162,18 +2107,15 @@
             document.body.classList.toggle('focus-open', Boolean(target));
             document.body.classList.toggle('multi-photo', multi);
             if (!target) { box.classList.remove('show'); return; }
-            box.querySelector('.date').textContent = memory.date || '';
-            box.querySelector('.text').textContent = memory.text || '';
-            const browse = IS_MOBILE ? '左右滑动翻看' : '‹ › 翻看更多';
-            box.querySelector('.hint').textContent = (multi ? browse + ' · ' : '') + '点空白处回到圣诞树';
+            // 长句在第一个逗号处换行，不会把一个词拆到两行
+            const text = memory.text || '';
+            box.querySelector('.text').textContent = text.length > 12 ? text.replace('，', '，\n') : text;
             box.classList.add('show');
         }
 
-        // --- 新手引导：开场后三步提示，做到了就进入下一步；只在第一次打开时出现 ---
+        // --- 新手提示：开场后一句话，碰一下屏幕或过几秒就消失；只在第一次打开时出现 ---
         const COACH_STEPS = [
-            { key: 'drag', icon: '👆', anim: 'drag', text: '按住拖动，转一转圣诞树', timeout: 9 },
-            { key: 'photo', icon: '👆', anim: 'tap', text: '点一下树上的拍立得，翻开回忆', timeout: 12 },
-            { key: 'bar', icon: '👇', anim: 'tap', text: '试试下面的按钮：星光、烟花、音乐', timeout: 8 }
+            { key: 'hint', text: '拖动转一转，点照片看回忆', timeout: 7 }
         ];
         const coach = { step: -1, elapsed: 0, dragDist: 0, timer: 0 };
 
@@ -2190,22 +2132,18 @@
         function renderCoach() {
             const box = document.getElementById('coach');
             const step = COACH_STEPS[coach.step];
-            document.body.classList.toggle('coach-bar', coachStep() === 'bar');
             box.classList.remove('show');
             clearTimeout(coach.timer);
             if (!step) return;
             // 先淡出上一步，再换字淡入
             coach.timer = setTimeout(() => {
-                const icon = box.querySelector('.icon');
-                icon.textContent = step.icon;
-                icon.className = 'icon ' + step.anim;
-                box.querySelector('.text').textContent = step.text;
-                box.querySelector('.step').textContent = `${coach.step + 1}/${COACH_STEPS.length}`;
+                box.textContent = step.text;
                 box.classList.add('show');
             }, 400);
         }
-        function coachDone(key) {
-            if (coachStep() !== key) return;
+        // 做了任何操作（拖动、点照片、按按钮）提示就收起
+        function coachDone() {
+            if (!coachStep()) return;
             coach.step++;
             coach.elapsed = 0;
             if (coach.step >= COACH_STEPS.length) endCoach(); else renderCoach();
@@ -2234,6 +2172,7 @@
             const panel = document.getElementById('card-panel');
             const fields = ['to', 'msg', 'from'].map(k => [k, document.getElementById(`card-${k}`)]);
             document.getElementById('card-btn').addEventListener('click', () => {
+                document.querySelector('.controls-wrapper').classList.remove('open');
                 fields.forEach(([k, el]) => el.value = card[k]);
                 panel.classList.add('open');
             });
@@ -2252,7 +2191,7 @@
             });
         }
 
-        // 柔和的圆形光点贴图，烟花、光带、彩灯、星星光晕共用
+        // 柔和的圆形光点贴图，光带、彩灯、星星光晕共用
         let glowTexture;
         function createGlowTexture() {
             if (glowTexture) return glowTexture;
@@ -2310,14 +2249,14 @@
             starMesh.scale.setScalar(scale);
             starMesh.rotation.y += 0.8 * dt;
             const breathe = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 2);
-            starMesh.material.emissiveIntensity = 1.0 + breathe * 0.8;
-            // 点亮瞬间的闪光，之后保持呼吸
-            // 闪光又快又短，避免停留成一大块平的黄色光盘
-            const flash = Math.pow(Math.max(0, 1 - sinceLit / 0.7), 2);
-            starHalo.scale.setScalar(3.5 + breathe * 1.0 + flash * 9);
-            starHalo.material.opacity = Math.min(1, pop) * (0.3 + breathe * 0.15) + flash * 0.45;
-            starFlare.scale.setScalar(7 + breathe * 1.5 + flash * 6);
-            starFlare.material.opacity = Math.min(1, pop) * (0.55 + breathe * 0.25);
+            // 暖金色的光在一秒多里慢慢亮起来，之后轻轻呼吸；亮度压在泛光会糊成白斑的线下面
+            const rise = Math.min(1, sinceLit / 1.4);
+            const glow = rise * rise * (3 - 2 * rise);
+            starMesh.material.emissiveIntensity = 0.55 + glow * (0.3 + breathe * 0.25);
+            starHalo.scale.setScalar((2.6 + breathe * 0.5) * (0.6 + 0.4 * glow));
+            starHalo.material.opacity = glow * (0.2 + breathe * 0.08);
+            starFlare.scale.setScalar((5.5 + breathe * 0.8) * (0.5 + 0.5 * glow));
+            starFlare.material.opacity = glow * (0.4 + breathe * 0.12);
             starFlare.material.rotation += 0.15 * dt;
         }
 
@@ -2458,83 +2397,6 @@
             twinkleSystem.geometry.attributes.color.needsUpdate = true;
         }
 
-        // --- 爱心烟花 ---
-        const FIREWORK = { count: 1200, life: 2.6, drag: 2.2, gravity: 1.5, cooldownMs: 1500 };
-        const fireworkState = { velocities: null, ages: null, baseColors: null, lastLaunch: 0 };
-        let fireworkSystem;
-
-        function createFireworks() {
-            const n = FIREWORK.count;
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-            geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-            const material = new THREE.PointsMaterial({
-                size: 0.7, map: createGlowTexture(), vertexColors: true,
-                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
-            });
-            fireworkSystem = new THREE.Points(geometry, material);
-            fireworkSystem.visible = false;
-            fireworkSystem.frustumCulled = false;
-            fireworkState.velocities = new Float32Array(n * 3);
-            fireworkState.ages = new Float32Array(n).fill(FIREWORK.life);
-            fireworkState.baseColors = new Float32Array(n * 3);
-            scene.add(fireworkSystem);
-        }
-
-        function launchHeartFirework() {
-            const now = performance.now();
-            if (!fireworkSystem || now - fireworkState.lastLaunch < FIREWORK.cooldownMs) return;
-            fireworkState.lastLaunch = now;
-            const pos = fireworkSystem.geometry.attributes.position.array;
-            const { velocities, ages, baseColors } = fireworkState;
-            const palette = [new THREE.Color(0xff4d6d), new THREE.Color(0xff8fa3), new THREE.Color(0xffd966)];
-            const center = [0, 5, 14]; // 树的上半部前方，靠近镜头
-            for (let i = 0; i < FIREWORK.count; i++) {
-                const t = Math.random() * Math.PI * 2;
-                // 心形参数方程；大部分粒子在轮廓上，少量填充内部
-                const hx = 16 * Math.pow(Math.sin(t), 3);
-                const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-                const fill = Math.random() < 0.8 ? 1 : Math.sqrt(Math.random());
-                const speed = 0.85 * fill * (0.95 + Math.random() * 0.1);
-                velocities.set([hx * speed, hy * speed, (Math.random() - 0.5) * 2], i * 3);
-                pos.set(center, i * 3);
-                const c = palette[i % palette.length];
-                baseColors.set([c.r, c.g, c.b], i * 3);
-                ages[i] = 0;
-            }
-            fireworkSystem.visible = true;
-        }
-
-        function updateFireworks(dt) {
-            if (!fireworkSystem || !fireworkSystem.visible) return;
-            const pos = fireworkSystem.geometry.attributes.position.array;
-            const col = fireworkSystem.geometry.attributes.color.array;
-            const { velocities, ages, baseColors } = fireworkState;
-            const drag = Math.exp(-FIREWORK.drag * dt);
-            let alive = 0;
-            for (let i = 0; i < FIREWORK.count; i++) {
-                const k = i * 3;
-                if (ages[i] >= FIREWORK.life) { col[k] = col[k + 1] = col[k + 2] = 0; continue; }
-                alive++;
-                ages[i] += dt;
-                velocities[k] *= drag;
-                velocities[k + 1] = velocities[k + 1] * drag - FIREWORK.gravity * dt;
-                velocities[k + 2] *= drag;
-                pos[k] += velocities[k] * dt;
-                pos[k + 1] += velocities[k + 1] * dt;
-                pos[k + 2] += velocities[k + 2] * dt;
-                // 先保持亮度再渐隐，带一点闪烁
-                const fade = Math.max(0, 1 - Math.pow(ages[i] / FIREWORK.life, 2));
-                const flicker = 0.75 + 0.25 * Math.sin(ages[i] * 30 + i);
-                col[k] = baseColors[k] * fade * flicker;
-                col[k + 1] = baseColors[k + 1] * fade * flicker;
-                col[k + 2] = baseColors[k + 2] * fade * flicker;
-            }
-            fireworkSystem.geometry.attributes.position.needsUpdate = true;
-            fireworkSystem.geometry.attributes.color.needsUpdate = true;
-            if (!alive) fireworkSystem.visible = false;
-        }
-
         // --- 八音盒《平安夜》：用 Web Audio 现场合成，不需要音频文件 ---
         const MUSIC = { beat: 0.62, volume: 0.22 };
         // 每小节三拍：[和弦, [[音, 拍数], ...]]，音为 null 表示休止
@@ -2643,14 +2505,14 @@
 
         async function initMediaPipe() {
             if (isCameraRunning) return;
-            camBtn.innerText = "⏳ 准备中…";
+            camBtn.innerText = "准备中…";
             debugInfo.innerText = "正在加载手势模型…";
             video = document.getElementById('webcam');
             try {
                 const vision = await FilesetResolver.forVisionTasks("./vendor/mediapipe/wasm");
                 handLandmarker = await HandLandmarker.createFromOptions(vision, {
                     baseOptions: { modelAssetPath: `./vendor/models/hand_landmarker.task`, delegate: "GPU" },
-                    runningMode: "VIDEO", numHands: 2
+                    runningMode: "VIDEO", numHands: 1
                 });
                 const constraints = { video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } };
                 const stream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -2658,10 +2520,10 @@
                 video.addEventListener("loadeddata", predictWebcam);
                 document.getElementById('webcam-wrapper').style.opacity = 1;
                 debugInfo.innerText = "举起手试试";
-                camBtn.innerText = "✋ 手势已开启";
+                camBtn.innerText = "手势已开启";
                 camBtn.classList.add('active');
                 document.body.classList.add('cam-on');
-                showMsg('🖐 张开手掌：散成星光\n✊ 握拳：聚回成树\n🤏 捏一下：翻开一段回忆\n🫶 双手比心：放烟花', 6000);
+                showMsg('🖐 张开手掌：散成星光\n✊ 握拳：聚回成树\n🤏 捏一下：翻开一段回忆', 6000);
                 isCameraRunning = true;
             } catch(e) {
                 console.warn("Camera error:", e);
@@ -2669,7 +2531,7 @@
                 if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') msg = "需要允许使用摄像头哦";
                 else if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') msg = "摄像头需要 HTTPS 才能打开";
                 debugInfo.innerText = msg; showMsg(msg);
-                camBtn.innerText = "✋ 再试一次";
+                camBtn.innerText = "再试一次";
             }
         }
 // <!--
@@ -2692,14 +2554,6 @@
         }
 
         function processGestures(result) {
-            if (result.landmarks && result.landmarks.length === 2 && isHeartGesture(result.landmarks)) {
-                STATE.hand.detected = true;
-                debugInfo.innerText = '🫶 比心';
-                // 保持比心只放一次，松开再比可以再放
-                if (++heartState.frames === GESTURE_STABLE_FRAMES) launchHeartFirework();
-                return;
-            }
-            heartState.frames = 0;
             if (result.landmarks && result.landmarks.length > 0) {
                 STATE.hand.detected = true;
                 const lm = result.landmarks[0];
@@ -2728,18 +2582,6 @@
         const GESTURE_STABLE_FRAMES = 6;
         const GESTURE_COOLDOWN_MS = 600;
         const gestureState = { candidate: null, frames: 0, lastSwitch: 0 };
-        const heartState = { frames: 0 };
-
-        // 双手比心：两个拇指尖在下方相碰，两个食指尖在上方相碰
-        function isHeartGesture([a, b]) {
-            const handSize = (lm) => Math.hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y);
-            const unit = (handSize(a) + handSize(b)) / 2;
-            if (unit < 0.02) return false;
-            const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) / unit;
-            return d(a[4], b[4]) < 0.6 && d(a[8], b[8]) < 0.6
-                && a[8].y < a[4].y && b[8].y < b[4].y
-                && d(a[4], a[8]) > 0.8;
-        }
 
         function applyGesture(gesture) {
             if (gesture !== gestureState.candidate) {
@@ -2771,13 +2613,11 @@
                 updateFoliageScale();
             });
             document.getElementById('file-input').addEventListener('change', handleImageUpload);
-            document.getElementById('folder-input').addEventListener('change', handleImageUpload);
             document.getElementById('clear-btn').addEventListener('click', clearSavedPhotos);
             camBtn.addEventListener('click', () => { initMediaPipe(); });
             const controls = document.querySelector('.controls-wrapper');
             document.getElementById('menu-btn').addEventListener('click', () => controls.classList.toggle('open'));
             document.getElementById('help-btn').addEventListener('click', () => { controls.classList.remove('open'); setMode('TREE'); startCoach(); });
-            document.querySelector('#coach .skip').addEventListener('click', endCoach);
             document.getElementById('music-btn').addEventListener('click', toggleMusic);
             document.addEventListener('visibilitychange', () => {
                 if (!music.ctx || !music.playing) return;
@@ -2839,7 +2679,6 @@
             updateTree(dt);
             updateSnow(dt);
             updateEnvironment();
-            updateFireworks(dt);
             updateIntro();
             updateStar(dt);
             updateRibbon(dt);
